@@ -2,7 +2,7 @@
 // @id              explorer-tab-utility
 // @name            Explorer Tab Utility
 // @description     Opens Explorer windows as tabs and adds customizable shortcuts to manage them
-// @version         1.0.1
+// @version         1.0.2
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         explorer.exe
@@ -1004,7 +1004,8 @@ std::vector<Tab> Utility::Enumerate() {
 
 HWND Utility::Target(HWND exclude) {
     if (mainFrame != exclude && IsExplorerFrame(mainFrame) &&
-        !pending.contains(mainFrame) && !GetTabs(mainFrame).empty()) {
+        IsWindowVisible(mainFrame) && !pending.contains(mainFrame) &&
+        !GetTabs(mainFrame).empty()) {
         return mainFrame;
     }
     HWND best = nullptr;
@@ -1012,7 +1013,7 @@ HWND Utility::Target(HWND exclude) {
     for (HWND frame = FindWindowExW(nullptr, nullptr, L"CabinetWClass", nullptr);
          frame;
          frame = FindWindowExW(nullptr, frame, L"CabinetWClass", nullptr)) {
-        if (frame == exclude || pending.contains(frame)) {
+        if (frame == exclude || !IsWindowVisible(frame) || pending.contains(frame)) {
             continue;
         }
         size_t count = GetTabs(frame).size();
@@ -1147,7 +1148,8 @@ bool Utility::OpenLocation(Location location, HWND frame, bool asTab,
     }
     if ((reuseTabs || forceReuse) && !duplicate) {
         for (const Tab& tab : Enumerate()) {
-            if (tab.frame != exclude && !pending.contains(tab.frame) &&
+            if (tab.frame != exclude && IsWindowVisible(tab.frame) &&
+                !pending.contains(tab.frame) &&
                 SameLocation(ReadLocation(tab.browser.Get(), false).path, location.path) &&
                 SelectTab(tab)) {
                 ActivateFrame(tab.frame);
@@ -1155,7 +1157,8 @@ bool Utility::OpenLocation(Location location, HWND frame, bool asTab,
             }
         }
     }
-    if (!IsExplorerFrame(frame) || frame == exclude) {
+    if (frame == exclude || !IsExplorerFrame(frame) || !IsWindowVisible(frame) ||
+        pending.contains(frame)) {
         frame = Target(exclude);
     }
     if (!frame) {
