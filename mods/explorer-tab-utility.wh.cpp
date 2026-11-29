@@ -431,7 +431,7 @@ bool QueueShortcuts(Keys keys, int mouseButton, bool doubleClick, POINT point) {
     }
     HWND foreground = GetForegroundWindow();
     bool handled = false;
-    bool posted = false;
+    std::vector<Command> commands;
     auto settings = std::atomic_load(&g_settings);
     for (const Shortcut& shortcut : settings->shortcuts) {
         if (!shortcut.enabled || shortcut.mouseButton != mouseButton ||
@@ -445,15 +445,18 @@ bool QueueShortcuts(Keys keys, int mouseButton, bool doubleClick, POINT point) {
             (shortcut.action >= Action::SnapLeft && shortcut.action <= Action::SnapDown)) {
             command.due += shortcut.delay;
         }
-        {
-            std::lock_guard lock(g_commandMutex);
-            g_commands.push_back(std::move(command));
-        }
-        posted = true;
+        commands.push_back(std::move(command));
         handled = !mouseButton && shortcut.handled;
     }
-    if (posted) {
-        PostMessageW(receiver, kWork, 0, 0);
+    if (commands.empty()) {
+        return false;
+    }
+    std::lock_guard lock(g_commandMutex);
+    if (!PostMessageW(receiver, kWork, 0, 0)) {
+        return false;
+    }
+    for (auto& command : commands) {
+        g_commands.push_back(std::move(command));
     }
     return handled;
 }
@@ -461,8 +464,9 @@ bool QueueShortcuts(Keys keys, int mouseButton, bool doubleClick, POINT point) {
 LRESULT CALLBACK KeyboardHook(int code, WPARAM message, LPARAM param) {
     if (code == HC_ACTION) {
         const auto& event = *reinterpret_cast<const KBDLLHOOKSTRUCT*>(param);
-        if (event.dwExtraInfo != kInputMarker && event.vkCode < g_pressedKeys.size()) {
-            const UINT key = event.vkCode;
+        const UINT key = event.vkCode;
+        if (event.dwExtraInfo != kInputMarker && key < g_pressedKeys.size() &&
+            key != VK_PACKET && key != VK_PROCESSKEY) {
             bool down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
             g_pressedKeys[key] = down;
             if (g_swallowedKeys[key]) {
@@ -516,6 +520,13 @@ LRESULT CALLBACK MouseHook(int code, WPARAM message, LPARAM param) {
 }
 
 DWORD WINAPI InputThread(void*) {
+    HMODULE module;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<PCWSTR>(&KeyboardHook), &module)) {
+        Wh_Log(L"Could not get the input hook module: %u", GetLastError());
+        return 0;
+    }
     MSG msg;
     PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);
     g_inputThreadId = GetCurrentThreadId();
@@ -524,25 +535,28 @@ DWORD WINAPI InputThread(void*) {
     do {
         if (g_keyboardHook || g_mouseHook) {
             if (!keyboard) {
-                for (int key = 0; key < static_cast<int>(g_pressedKeys.size()); key++) {
-                    if (key == VK_LBUTTON || key == VK_RBUTTON || key == VK_MBUTTON ||
-                        key == VK_XBUTTON1 || key == VK_XBUTTON2) {
-                        g_pressedKeys[key] = false;
-                    } else {
-                        g_pressedKeys[key] = (GetAsyncKeyState(key) & 0x8000) != 0;
-                    }
+                g_pressedKeys = {};
+                for (int key : {VK_LCONTROL, VK_RCONTROL, VK_LSHIFT, VK_RSHIFT,
+                                VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN}) {
+                    g_pressedKeys[key] = (GetAsyncKeyState(key) & 0x8000) != 0;
                 }
-                g_pressedKeys[VK_SHIFT] = g_pressedKeys[VK_CONTROL] =
-                    g_pressedKeys[VK_MENU] = false;
                 g_swallowedKeys = {};
-                keyboard = SetWindowsHookExW(WH_KEYBOARD_LL, KeyboardHook, nullptr, 0);
+                keyboard = SetWindowsHookExW(WH_KEYBOARD_LL, KeyboardHook, module, 0);
+                if (keyboard) {
+                    Wh_Log(L"Keyboard hook installed");
+                } else {
+                    Wh_Log(L"Keyboard hook installation failed: %u", GetLastError());
+                }
             }
         } else if (keyboard) {
             UnhookWindowsHookEx(keyboard);
             keyboard = nullptr;
         }
         if (g_mouseHook && !mouse) {
-            mouse = SetWindowsHookExW(WH_MOUSE_LL, MouseHook, nullptr, 0);
+            mouse = SetWindowsHookExW(WH_MOUSE_LL, MouseHook, module, 0);
+            if (!mouse) {
+                Wh_Log(L"Mouse hook installation failed: %u", GetLastError());
+            }
         } else if (!g_mouseHook && mouse) {
             UnhookWindowsHookEx(mouse);
             mouse = nullptr;
@@ -1663,6 +1677,10 @@ void Utility::Process() {
         KillTimer(window, kTimer);
     }
     busy = false;
+    std::lock_guard lock(g_commandMutex);
+    if (!g_commands.empty()) {
+        PostMessageW(window, kWork, 0, 0);
+    }
 }
 
 void SendShortcut(WORD modifier, WORD key, bool alt = false) {
@@ -1710,6 +1728,8 @@ void SendShortcut(WORD modifier, WORD key, bool alt = false) {
 
 void Utility::Execute(const Command& command) {
     const Shortcut& shortcut = command.shortcut;
+    Wh_Log(L"Executing shortcut action %u for frame %p",
+           static_cast<unsigned>(shortcut.action), command.frame);
     HWND frame = command.frame;
     if (!frame && shortcut.action != Action::Open && shortcut.action != Action::Reopen) {
         HWND foreground = GetForegroundWindow();
@@ -1801,8 +1821,9 @@ void Utility::Execute(const Command& command) {
                     }
                 } else if (shortcut.action == Action::Duplicate) {
                     Location location = ReadLocation(tab.browser.Get(), true);
-                    if (!location.path.empty()) {
-                        OpenLocation(std::move(location), frame, shortcut.asTab, true);
+                    if (location.path.empty() ||
+                        !OpenLocation(std::move(location), frame, shortcut.asTab, true)) {
+                        Wh_Log(L"Could not duplicate the active tab");
                     }
                 }
                 break;
@@ -2405,6 +2426,9 @@ DWORD WINAPI WorkerThread(void*) {
         g_utility = &utility;
         if (utility.Start()) {
             HANDLE input = CreateThread(nullptr, 0, InputThread, nullptr, 0, nullptr);
+            if (!input) {
+                Wh_Log(L"Could not start the input thread: %u", GetLastError());
+            }
             MSG msg;
             while (MsgWaitForMultipleObjects(1, &g_stop, FALSE, INFINITE, QS_ALLINPUT) !=
                    WAIT_OBJECT_0) {
