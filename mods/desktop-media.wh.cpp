@@ -2,7 +2,7 @@
 // @id              desktop-media
 // @name            Desktop Media
 // @description     Adds desktop links for mounted drives and removes them when the drives are disconnected
-// @version         1.0.0
+// @version         1.0.1
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         windhawk.exe
@@ -16,8 +16,6 @@
 Adds a desktop link for each selected drive with readable media. The name contains the volume label and drive letter. The link is removed when the media is removed, the drive is disconnected, or the mod stops.
 
 Choose the drive types and drive letters to include in Windhawk settings. Shortcut mode creates Windows shortcuts. Junction mode creates NTFS directory junctions to local drives. The maximized option applies to shortcuts.
-
-The tray icon opens Windhawk for settings. Its Exit command stops Desktop Media for the current run. Disable and enable the mod in Windhawk to start it again.
 
 When diagnostic logging is enabled, the mod writes to `debug.log` in its Windhawk storage directory.
 */
@@ -43,8 +41,6 @@ When diagnostic logging is enabled, the mod writes to `debug.log` in its Windhaw
 - ignoredDrives: ""
   $name: Drive letters to ignore
   $description: Enter the letters of any drives to skip, for example C, D, E.
-- showTrayIcon: true
-  $name: Show tray icon
 - saveIconPositions: true
   $name: Save icon positions
   $description: Restores the last desktop position for each drive letter when it returns.
@@ -65,7 +61,6 @@ When diagnostic logging is enabled, the mod writes to `debug.log` in its Windhaw
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -75,12 +70,8 @@ When diagnostic logging is enabled, the mod writes to `debug.log` in its Windhaw
 using Microsoft::WRL::ComPtr;
 
 constexpr wchar_t kWindowClass[] = L"Windhawk.DesktopMedia";
-constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT_PTR kScanTimer = 1;
 constexpr UINT_PTR kPositionTimer = 2;
-constexpr UINT kTrayIcon = 1;
-constexpr UINT kOptionsCommand = 1;
-constexpr UINT kExitCommand = 2;
 
 struct DriveTypeOption {
     const wchar_t* setting;
@@ -99,7 +90,6 @@ struct Settings {
     std::array<bool, kDriveTypes.size()> driveTypes;
     DWORD ignoredDrives;
     bool junction;
-    bool showTrayIcon;
     bool saveIconPositions;
     bool enableDebugLog;
     bool showMaximized;
@@ -128,14 +118,11 @@ struct DesktopMedia {
     std::wstring desktopPath;
     std::wstring logPath;
     std::array<Drive, 26> drives;
-    UINT taskbarCreated;
-    bool trayVisible = false;
 };
 
 HANDLE g_stopEvent;
 HANDLE g_settingsEvent;
 HANDLE g_worker;
-std::atomic<HWND> g_window;
 bool g_toolLauncher;
 HANDLE g_toolMutex;
 
@@ -160,7 +147,6 @@ Settings LoadSettings() {
     settings.junction = std::wstring_view(linkMode) == L"junction";
     Wh_FreeStringSetting(linkMode);
 
-    settings.showTrayIcon = Wh_GetIntSetting(L"showTrayIcon") != 0;
     settings.saveIconPositions = Wh_GetIntSetting(L"saveIconPositions") != 0;
     settings.enableDebugLog = Wh_GetIntSetting(L"enableDebugLog") != 0;
     settings.showMaximized = Wh_GetIntSetting(L"showMaximized") != 0;
@@ -497,33 +483,6 @@ void SyncDrives(HWND window, DesktopMedia& media, DWORD disconnected = 0) {
     }
 }
 
-void UpdateTrayIcon(HWND window, DesktopMedia& media) {
-    NOTIFYICONDATAW icon{};
-    icon.cbSize = sizeof(icon);
-    icon.hWnd = window;
-    icon.uID = kTrayIcon;
-    if (media.trayVisible && !media.settings.showTrayIcon) {
-        Shell_NotifyIconW(NIM_DELETE, &icon);
-        media.trayVisible = false;
-    } else if (!media.trayVisible && media.settings.showTrayIcon) {
-        icon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-        icon.uCallbackMessage = kTrayMessage;
-        SHSTOCKICONINFO stockIcon{};
-        stockIcon.cbSize = sizeof(stockIcon);
-        if (SUCCEEDED(SHGetStockIconInfo(SIID_DRIVEFIXED, SHGSI_ICON | SHGSI_SMALLICON,
-                                         &stockIcon))) {
-            icon.hIcon = stockIcon.hIcon;
-        } else {
-            icon.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-        }
-        wcscpy_s(icon.szTip, L"Desktop Media");
-        media.trayVisible = Shell_NotifyIconW(NIM_ADD, &icon);
-        if (stockIcon.hIcon) {
-            DestroyIcon(stockIcon.hIcon);
-        }
-    }
-}
-
 LRESULT CALLBACK DesktopMediaWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
@@ -535,17 +494,10 @@ LRESULT CALLBACK DesktopMediaWindowProc(HWND window, UINT message, WPARAM wParam
         return DefWindowProcW(window, message, wParam, lParam);
     }
 
-    if (message == media->taskbarCreated) {
-        media->trayVisible = false;
-        UpdateTrayIcon(window, *media);
-        return 0;
-    }
-
     switch (message) {
         case WM_TIMER:
             if (wParam == kScanTimer) {
                 SyncDrives(window, *media);
-                UpdateTrayIcon(window, *media);
             } else if (wParam == kPositionTimer) {
                 bool pending = false;
                 if (media->settings.saveIconPositions) {
@@ -581,36 +533,6 @@ LRESULT CALLBACK DesktopMediaWindowProc(HWND window, UINT message, WPARAM wParam
             }
             return TRUE;
 
-        case kTrayMessage: {
-            UINT command = lParam == WM_LBUTTONDBLCLK ? kOptionsCommand : 0;
-            if (lParam == WM_RBUTTONUP) {
-                HMENU menu = CreatePopupMenu();
-                if (menu) {
-                    AppendMenuW(menu, MF_STRING, kOptionsCommand, L"&Options...");
-                    AppendMenuW(menu, MF_STRING, kExitCommand, L"E&xit");
-                    SetMenuDefaultItem(menu, kOptionsCommand, FALSE);
-                    POINT cursor;
-                    GetCursorPos(&cursor);
-                    SetForegroundWindow(window);
-                    command = TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
-                                             cursor.x, cursor.y, 0, window, nullptr);
-                    DestroyMenu(menu);
-                    PostMessageW(window, WM_NULL, 0, 0);
-                }
-            }
-
-            if (command == kOptionsCommand) {
-                wchar_t windhawkPath[MAX_PATH];
-                DWORD length = GetModuleFileNameW(nullptr, windhawkPath, ARRAYSIZE(windhawkPath));
-                if (length && length < ARRAYSIZE(windhawkPath)) {
-                    ShellExecuteW(window, L"open", windhawkPath, L"-run-ui", nullptr, SW_SHOWNORMAL);
-                }
-            } else if (command == kExitCommand) {
-                PostQuitMessage(0);
-            }
-            return 0;
-        }
-
         case WM_CLOSE:
             PostQuitMessage(0);
             return 0;
@@ -642,7 +564,6 @@ DWORD WINAPI RunDesktopMedia(void*) {
     if (Wh_GetModStoragePath(storagePath, ARRAYSIZE(storagePath))) {
         media.logPath = std::wstring(storagePath) + L"\\debug.log";
     }
-    media.taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     media.settings = LoadSettings();
     SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, nullptr);
 
@@ -685,7 +606,6 @@ DWORD WINAPI RunDesktopMedia(void*) {
         return 1;
     }
     WNDCLASSW windowClass{};
-    windowClass.style = CS_DBLCLKS;
     windowClass.lpfnWndProc = DesktopMediaWindowProc;
     windowClass.hInstance = module;
     windowClass.lpszClassName = kWindowClass;
@@ -698,8 +618,6 @@ DWORD WINAPI RunDesktopMedia(void*) {
                                   WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                   module, &media);
     if (window) {
-        g_window = window;
-        UpdateTrayIcon(window, media);
         SyncDrives(window, media);
         Wh_SetIntValue(L"lastMaximized", media.settings.showMaximized);
         SetTimer(window, kScanTimer, 4000, nullptr);
@@ -710,7 +628,6 @@ DWORD WINAPI RunDesktopMedia(void*) {
                                                 QS_ALLINPUT, MWMO_INPUTAVAILABLE)) {
                 case WAIT_OBJECT_0 + 1:
                     media.settings = LoadSettings();
-                    UpdateTrayIcon(window, media);
                     SyncDrives(window, media);
                     Wh_SetIntValue(L"lastMaximized", media.settings.showMaximized);
                     break;
@@ -737,9 +654,6 @@ DWORD WINAPI RunDesktopMedia(void*) {
         KillTimer(window, kScanTimer);
         KillTimer(window, kPositionTimer);
         ClearDriveLinks(media);
-        media.settings.showTrayIcon = false;
-        UpdateTrayIcon(window, media);
-        g_window = nullptr;
         DestroyWindow(window);
     }
 
@@ -771,9 +685,6 @@ void WhTool_ModSettingsChanged() {
 
 void WhTool_ModUninit() {
     SetEvent(g_stopEvent);
-    if (HWND window = g_window.load()) {
-        PostMessageW(window, WM_CANCELMODE, 0, 0);
-    }
     WaitForSingleObject(g_worker, INFINITE);
     CloseHandle(g_worker);
     CloseHandle(g_settingsEvent);
