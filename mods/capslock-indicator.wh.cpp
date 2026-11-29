@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              capslock-indicator
 // @name            CapsLock Indicator
-// @description     Show the state of Caps Lock, Num Lock, and Scroll Lock in an overlay or the notification area
-// @version         1.0.0
+// @description     Show a click-through overlay when Caps Lock, Num Lock, or Scroll Lock changes
+// @version         1.0.1
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         windhawk.exe
@@ -15,9 +15,7 @@
 
 Shows a click-through notification after Caps Lock, Num Lock, or Scroll Lock changes. By default, Caps Lock on, Num Lock off, and Scroll Lock on stay visible until another notification replaces them. The other states fade out after 500 ms.
 
-The overlay follows the pointer's monitor by default. The mod's settings control its position, opacity, text, font, and colors, as well as which key states appear in the notification area. To use your own tray icons, enter a folder containing `caps0.ico`, `caps1.ico`, `num0.ico`, `num1.ico`, `scroll0.ico`, and `scroll1.ico`. The 0 and 1 files correspond to the off and on states.
-
-The tray icon opens Windhawk. Startup, settings, and updates use Windhawk's controls.
+The overlay follows the pointer's monitor by default. Windhawk settings control the overlay's position, opacity, text, font, and colors.
 
 Based on the behavior of [Jonas Kohl's CapsLock Indicator](https://github.com/jonaskohl/CapsLockIndicator).
 */
@@ -27,21 +25,9 @@ Based on the behavior of [Jonas Kohl's CapsLock Indicator](https://github.com/jo
 /*
 - notifications: true
   $name: Show notifications
-- keyIcons: false
-  $name: Show individual tray icons
-  $description: Use the per-key tray icons selected below.
-- generalIcon: true
-  $name: Show the general tray icon
-  $description: Show the general icon when no individual key icon is visible.
-- customIconFolder: ''
-  $name: Custom tray icon folder
 - caps:
   - notification: true
     $name: Notify when Caps Lock changes
-  - icon: false
-    $name: Show a Caps Lock tray icon
-  - iconOnlyWhenOn: false
-    $name: Show the key icon only when on
   - persistentOff: false
     $name: Keep the off notification visible
   - persistentOn: true
@@ -54,10 +40,6 @@ Based on the behavior of [Jonas Kohl's CapsLock Indicator](https://github.com/jo
 - num:
   - notification: true
     $name: Notify when Num Lock changes
-  - icon: false
-    $name: Show a Num Lock tray icon
-  - iconOnlyWhenOn: false
-    $name: Show the key icon only when on
   - persistentOff: true
     $name: Keep the off notification visible
   - persistentOn: false
@@ -70,10 +52,6 @@ Based on the behavior of [Jonas Kohl's CapsLock Indicator](https://github.com/jo
 - scroll:
   - notification: true
     $name: Notify when Scroll Lock changes
-  - icon: false
-    $name: Show a Scroll Lock tray icon
-  - iconOnlyWhenOn: false
-    $name: Show the key icon only when on
   - persistentOff: false
     $name: Keep the off notification visible
   - persistentOn: true
@@ -150,7 +128,6 @@ Based on the behavior of [Jonas Kohl's CapsLock Indicator](https://github.com/jo
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -159,22 +136,19 @@ namespace {
 constexpr wchar_t kControllerClass[] = L"Windhawk.CapsLockIndicator";
 constexpr wchar_t kOverlayClass[] = L"Windhawk.CapsLockIndicator.Overlay";
 constexpr UINT kSettingsMessage = WM_APP + 1;
-constexpr UINT kTrayMessage = WM_APP + 2;
 constexpr UINT_PTR kUpdateTimer = 1;
 constexpr UINT_PTR kOverlayTimer = 2;
-constexpr UINT kGeneralIcon = 4;
 
 struct KeyDefinition {
     int code;
     PCWSTR setting;
     PCWSTR name;
-    wchar_t glyph;
 };
 
 constexpr std::array kKeys{
-    KeyDefinition{VK_NUMLOCK, L"num", L"Num Lock", L'N'},
-    KeyDefinition{VK_CAPITAL, L"caps", L"Caps Lock", L'C'},
-    KeyDefinition{VK_SCROLL, L"scroll", L"Scroll Lock", L'S'},
+    KeyDefinition{VK_NUMLOCK, L"num", L"Num Lock"},
+    KeyDefinition{VK_CAPITAL, L"caps", L"Caps Lock"},
+    KeyDefinition{VK_SCROLL, L"scroll", L"Scroll Lock"},
 };
 
 constexpr std::array kPositions{
@@ -184,8 +158,6 @@ constexpr std::array kPositions{
 
 struct KeySettings {
     bool notification;
-    bool icon;
-    bool iconOnlyWhenOn;
     std::array<bool, 2> persistent;
     std::array<std::wstring, 2> messages;
 };
@@ -205,8 +177,6 @@ struct Settings {
     std::array<KeySettings, kKeys.size()> keys;
     std::array<Colors, 2> colors;
     bool notifications;
-    bool keyIcons;
-    bool generalIcon;
     bool persistAllOn;
     bool allMonitors;
     int position;
@@ -218,7 +188,6 @@ struct Settings {
     double fontSize;
     bool fontBold;
     bool fontItalic;
-    std::filesystem::path iconFolder;
 };
 
 struct OverlayWindow {
@@ -239,21 +208,15 @@ struct Overlay {
 HANDLE g_thread;
 HANDLE g_stop;
 std::atomic<HWND> g_controller;
-UINT g_taskbarCreated;
 Settings g_settings;
 Overlay g_overlay;
 std::array<bool, kKeys.size()> g_keyStates;
-std::array<std::array<HICON, 2>, kKeys.size()> g_keyIcons;
-std::array<HICON, kGeneralIcon> g_trayIcons;
 
 void LoadSettings() {
     for (size_t i = 0; i < kKeys.size(); ++i) {
         const auto& key = kKeys[i];
         auto& settings = g_settings.keys[i];
         settings.notification = Wh_GetIntSetting(L"%s.notification", key.setting);
-        settings.icon = Wh_GetIntSetting(L"%s.icon", key.setting);
-        settings.iconOnlyWhenOn =
-            Wh_GetIntSetting(L"%s.iconOnlyWhenOn", key.setting);
         for (bool on : {false, true}) {
             PCWSTR suffix = on ? L"On" : L"Off";
             settings.persistent[on] =
@@ -286,8 +249,6 @@ void LoadSettings() {
     }
 
     g_settings.notifications = Wh_GetIntSetting(L"notifications");
-    g_settings.keyIcons = Wh_GetIntSetting(L"keyIcons");
-    g_settings.generalIcon = Wh_GetIntSetting(L"generalIcon");
     g_settings.persistAllOn = Wh_GetIntSetting(L"persistAllOn");
     g_settings.allMonitors = Wh_GetIntSetting(L"allMonitors");
     g_settings.duration = Wh_GetIntSetting(L"duration");
@@ -315,10 +276,6 @@ void LoadSettings() {
     Wh_FreeStringSetting(size);
     g_settings.fontBold = Wh_GetIntSetting(L"fontBold");
     g_settings.fontItalic = Wh_GetIntSetting(L"fontItalic");
-
-    PCWSTR iconFolder = Wh_GetStringSetting(L"customIconFolder");
-    g_settings.iconFolder = iconFolder;
-    Wh_FreeStringSetting(iconFolder);
 }
 
 HFONT CreateOverlayFont(UINT dpi) {
@@ -502,144 +459,11 @@ void NotifyKeyChange(HWND controller, size_t key, bool on) {
              IsPersistentNotification(key, on) ? 100 : 25, nullptr);
 }
 
-HICON CreateKeyIcon(wchar_t glyph, bool on) {
-    constexpr int size = 16;
-    HDC screen = GetDC(nullptr);
-    HDC dc = CreateCompatibleDC(screen);
-    HBITMAP image = CreateCompatibleBitmap(screen, size, size);
-    ReleaseDC(nullptr, screen);
-    HGDIOBJ previous = SelectObject(dc, image);
-    HBRUSH background = CreateSolidBrush(kDefaultColors[on].border);
-    RECT area{0, 0, size, size};
-    FillRect(dc, &area, background);
-    DeleteObject(background);
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, kDefaultColors[on].text);
-    HFONT font = CreateFontW(-12, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
-                           DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                           DEFAULT_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    HGDIOBJ previousFont = SelectObject(dc, font);
-    DrawTextW(dc, &glyph, 1, &area, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    SelectObject(dc, previousFont);
-    DeleteObject(font);
-    SelectObject(dc, previous);
-    DeleteDC(dc);
-
-    std::array<BYTE, size * size / 8> maskBits{};
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, maskBits.data());
-    ICONINFO info{TRUE, 0, 0, mask, image};
-    HICON icon = CreateIconIndirect(&info);
-    DeleteObject(mask);
-    DeleteObject(image);
-    return icon;
-}
-
-void SetTrayIcon(HWND controller, UINT id, HICON image, PCWSTR tooltip) {
-    HICON& previous = g_trayIcons[id - 1];
-    if (previous == image) {
-        return;
-    }
-    NOTIFYICONDATAW icon{sizeof(icon)};
-    icon.hWnd = controller;
-    icon.uID = id;
-    if (!image) {
-        Shell_NotifyIconW(NIM_DELETE, &icon);
-        previous = nullptr;
-        return;
-    }
-    icon.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
-    icon.uCallbackMessage = kTrayMessage;
-    icon.hIcon = image;
-    wcscpy_s(icon.szTip, tooltip);
-    previous = Shell_NotifyIconW(previous ? NIM_MODIFY : NIM_ADD, &icon) ?
-        image : nullptr;
-}
-
-void UpdateTray(HWND controller) {
-    bool showIndividual = false;
-    for (size_t i = 0; i < kKeys.size(); ++i) {
-        const auto& setting = g_settings.keys[i];
-        bool show = g_settings.keyIcons && setting.icon &&
-                    (g_keyStates[i] || !setting.iconOnlyWhenOn);
-        SetTrayIcon(controller, i + 1, show ? g_keyIcons[i][g_keyStates[i]] : nullptr,
-                    kKeys[i].name);
-        showIndividual |= show;
-    }
-    HICON general = g_settings.generalIcon && !showIndividual ?
-        LoadIconW(nullptr, IDI_APPLICATION) : nullptr;
-    SetTrayIcon(controller, kGeneralIcon, general, L"CapsLock Indicator");
-}
-
-void LoadTrayIcons(HWND controller) {
-    for (size_t i = 0; i < kKeys.size(); ++i) {
-        SetTrayIcon(controller, i + 1, nullptr, nullptr);
-        for (bool on : {false, true}) {
-            auto& icon = g_keyIcons[i][on];
-            if (icon) {
-                DestroyIcon(icon);
-                icon = nullptr;
-            }
-            if (!g_settings.keyIcons || !g_settings.keys[i].icon) {
-                continue;
-            }
-            if (!g_settings.iconFolder.empty()) {
-                std::wstring name = kKeys[i].setting;
-                name += on ? L"1.ico" : L"0.ico";
-                auto path = g_settings.iconFolder / name;
-                icon = static_cast<HICON>(LoadImageW(nullptr, path.c_str(),
-                    IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
-                    GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE));
-            }
-            if (!icon) {
-                icon = CreateKeyIcon(kKeys[i].glyph, on);
-            }
-        }
-    }
-    UpdateTray(controller);
-}
-
-void OpenWindhawk(HWND window) {
-    wchar_t path[MAX_PATH];
-    DWORD length = GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
-    if (!length || length == ARRAYSIZE(path)) {
-        return;
-    }
-    auto windhawk = std::filesystem::path(path).parent_path() / L"windhawk.exe";
-    ShellExecuteW(window, L"open", windhawk.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-}
-
 LRESULT CALLBACK ControllerProc(HWND window, UINT message, WPARAM wParam,
                                 LPARAM lParam) {
-    if (message == g_taskbarCreated) {
-        g_trayIcons.fill(nullptr);
-        UpdateTray(window);
-        return 0;
-    }
     switch (message) {
-        case kTrayMessage:
-            if (lParam == WM_LBUTTONDBLCLK) {
-                OpenWindhawk(window);
-            } else if (lParam == WM_RBUTTONUP) {
-                HMENU menu = CreatePopupMenu();
-                AppendMenuW(menu, MF_STRING, 1, L"Open Windhawk");
-                AppendMenuW(menu, MF_STRING, 2, L"Reload tray icons");
-                POINT point;
-                GetCursorPos(&point);
-                SetForegroundWindow(window);
-                UINT selected = TrackPopupMenu(menu, TPM_RIGHTBUTTON |
-                    TPM_RETURNCMD | TPM_NONOTIFY, point.x, point.y, 0, window, nullptr);
-                DestroyMenu(menu);
-                PostMessageW(window, WM_NULL, 0, 0);
-                if (selected == 1) {
-                    OpenWindhawk(window);
-                } else if (selected == 2) {
-                    LoadTrayIcons(window);
-                }
-            }
-            return 0;
         case kSettingsMessage:
             LoadSettings();
-            LoadTrayIcons(window);
             if (g_overlay.visible) {
                 if (g_settings.notifications && g_settings.keys[g_overlay.key].notification) {
                     NotifyKeyChange(window, g_overlay.key, g_overlay.on);
@@ -650,20 +474,15 @@ LRESULT CALLBACK ControllerProc(HWND window, UINT message, WPARAM wParam,
             return 0;
         case WM_TIMER:
             if (wParam == kUpdateTimer) {
-                bool changed = false;
                 for (size_t i = 0; i < kKeys.size(); ++i) {
                     bool on = GetKeyState(kKeys[i].code) & 1;
                     if (on == g_keyStates[i]) {
                         continue;
                     }
                     g_keyStates[i] = on;
-                    changed = true;
                     if (g_settings.notifications && g_settings.keys[i].notification) {
                         NotifyKeyChange(window, i, on);
                     }
-                }
-                if (changed) {
-                    UpdateTray(window);
                 }
             } else if (wParam == kOverlayTimer) {
                 UpdateOverlay(window, false);
@@ -703,12 +522,10 @@ DWORD WINAPI RunIndicator(void*) {
     }
 
     g_controller.store(window);
-    g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     for (size_t i = 0; i < kKeys.size(); ++i) {
         g_keyStates[i] = GetKeyState(kKeys[i].code) & 1;
     }
     LoadSettings();
-    LoadTrayIcons(window);
     SetTimer(window, kUpdateTimer, 16, nullptr);
 
     while (MsgWaitForMultipleObjects(1, &g_stop, FALSE, INFINITE,
@@ -722,16 +539,6 @@ DWORD WINAPI RunIndicator(void*) {
 
     for (const auto& overlay : g_overlay.windows) {
         DestroyWindow(overlay.handle);
-    }
-    for (UINT id = 1; id <= kGeneralIcon; ++id) {
-        SetTrayIcon(window, id, nullptr, nullptr);
-    }
-    for (const auto& states : g_keyIcons) {
-        for (HICON icon : states) {
-            if (icon) {
-                DestroyIcon(icon);
-            }
-        }
     }
     g_controller.store(nullptr);
     DestroyWindow(window);
@@ -762,9 +569,6 @@ void WhTool_ModSettingsChanged() {
 }
 
 void WhTool_ModUninit() {
-    if (HWND window = g_controller.load()) {
-        PostMessageW(window, WM_CANCELMODE, 0, 0);
-    }
     SetEvent(g_stop);
     WaitForSingleObject(g_thread, INFINITE);
     CloseHandle(g_thread);
