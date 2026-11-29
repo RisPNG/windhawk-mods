@@ -2,7 +2,7 @@
 // @id              superf4
 // @name            SuperF4
 // @description     Force-close a program with Ctrl+Alt+F4 or select a window with Win+F4
-// @version         1.0.0
+// @version         1.0.1
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         windhawk.exe
@@ -17,7 +17,7 @@
 
 Press left Ctrl+left Alt+F4 to terminate the program that owns the active window. Press left Win+F4, then click a window, to terminate its program. Escape or a right click cancels window selection.
 
-The tray icon pauses or resumes the shortcuts on left click and starts window selection on middle click. Its menu also lets you pause or resume, select a window, or toggle the keyboard polling fallback. Changing the polling setting in Windhawk replaces the tray polling choice.
+Enable or disable the mod in Windhawk to turn the shortcuts on or off.
 
 Force-closing a program discards its unsaved work. The excluded programs setting accepts comma-separated executable names and defaults to `explorer.exe`.
 
@@ -35,8 +35,6 @@ Based on the behavior of [Stefan Sundin's SuperF4](https://github.com/stefansund
 - excludedPrograms: explorer.exe
   $name: Excluded programs
   $description: Enter executable names separated by commas. Matching is case-insensitive.
-- showTrayIcon: true
-  $name: Show tray icon
 */
 // ==/WindhawkModSettings==
 
@@ -51,9 +49,8 @@ Based on the behavior of [Stefan Sundin's SuperF4](https://github.com/stefansund
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"Windhawk.SuperF4";
-constexpr UINT kTrayMessage = WM_APP + 1;
-constexpr UINT kSettingsMessage = WM_APP + 2;
-constexpr UINT kTerminateMessage = WM_APP + 3;
+constexpr UINT kSettingsMessage = WM_APP + 1;
+constexpr UINT kTerminateMessage = WM_APP + 2;
 constexpr UINT_PTR kPollTimer = 1;
 constexpr UINT_PTR kReleaseTimer = 2;
 
@@ -62,7 +59,6 @@ HANDLE g_stop;
 std::atomic<HWND> g_window;
 HHOOK g_keyboard;
 HHOOK g_mouse;
-UINT g_taskbarCreated;
 bool g_selecting;
 bool g_eatLeftUp;
 bool g_eatRightUp;
@@ -70,52 +66,13 @@ bool g_fired;
 bool g_ctrl;
 bool g_alt;
 bool g_win;
-bool g_enabled = true;
 bool g_timerCheck;
-bool g_configuredTimerCheck;
-bool g_showTray;
-bool g_trayAdded;
 HWND g_targetWindow;
 DWORD g_targetPid;
 std::vector<std::wstring> g_excludedPrograms;
 
-void UpdateTray(HWND window) {
-    NOTIFYICONDATAW icon{sizeof(icon)};
-    icon.hWnd = window;
-    icon.uID = 1;
-    if (!g_showTray) {
-        if (g_trayAdded) {
-            Shell_NotifyIconW(NIM_DELETE, &icon);
-            g_trayAdded = false;
-        }
-        return;
-    }
-
-    icon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-    icon.uCallbackMessage = kTrayMessage;
-    icon.hIcon = LoadIconW(nullptr, g_enabled ? IDI_ERROR : IDI_INFORMATION);
-    wcscpy_s(icon.szTip, g_enabled ? L"SuperF4" : L"SuperF4 (Paused)");
-    g_trayAdded = Shell_NotifyIconW(g_trayAdded ? NIM_MODIFY : NIM_ADD, &icon);
-}
-
-void UpdatePolling(HWND window) {
-    if (g_enabled && g_timerCheck) {
-        SetTimer(window, kPollTimer, 50, nullptr);
-    } else {
-        KillTimer(window, kPollTimer);
-    }
-}
-
 void LoadSettings(HWND window) {
-    g_configuredTimerCheck = Wh_GetIntSetting(L"timerCheck") != 0;
-    int timerOverride = Wh_GetIntValue(L"timerCheckOverride", 0);
-    if (timerOverride &&
-        g_configuredTimerCheck != (Wh_GetIntValue(L"timerCheckSource", 0) != 0)) {
-        Wh_SetIntValue(L"timerCheckOverride", 0);
-        timerOverride = 0;
-    }
-    g_timerCheck = timerOverride ? timerOverride == 2 : g_configuredTimerCheck;
-    g_showTray = Wh_GetIntSetting(L"showTrayIcon");
+    g_timerCheck = Wh_GetIntSetting(L"timerCheck") != 0;
     g_excludedPrograms.clear();
     PCWSTR raw = Wh_GetStringSetting(L"excludedPrograms");
     std::wstring_view values(raw);
@@ -134,8 +91,11 @@ void LoadSettings(HWND window) {
     }
     Wh_FreeStringSetting(raw);
 
-    UpdatePolling(window);
-    UpdateTray(window);
+    if (g_keyboard && g_timerCheck) {
+        SetTimer(window, kPollTimer, 50, nullptr);
+    } else {
+        KillTimer(window, kPollTimer);
+    }
 }
 
 void TerminateWindowProcess(HWND window, DWORD expectedPid) {
@@ -267,9 +227,6 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM message, LPARAM data) {
         ClosePicker(g_window.load());
         return 1;
     }
-    if (!g_enabled) {
-        return CallNextHookEx(nullptr, code, message, data);
-    }
 
     if (!down) {
         g_fired = false;
@@ -303,25 +260,8 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM message, LPARAM data) {
     return CallNextHookEx(nullptr, code, message, data);
 }
 
-void SetEnabled(HWND window, bool enabled) {
-    if (!enabled) {
-        g_ctrl = g_alt = g_win = g_fired = false;
-        g_targetWindow = nullptr;
-        ClosePicker(window);
-    }
-    g_enabled = enabled && g_keyboard;
-    UpdatePolling(window);
-    UpdateTray(window);
-}
-
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam,
                             LPARAM lParam) {
-    if (message == g_taskbarCreated) {
-        g_trayAdded = false;
-        UpdateTray(window);
-        return 0;
-    }
-
     switch (message) {
         case kSettingsMessage:
             LoadSettings(window);
@@ -332,40 +272,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam,
                 g_targetWindow = nullptr;
             }
             return 0;
-        case kTrayMessage:
-            if (lParam == WM_LBUTTONDOWN) {
-                SetEnabled(window, !g_enabled);
-            } else if (lParam == WM_MBUTTONDOWN) {
-                OpenPicker(window);
-            } else if (lParam == WM_RBUTTONUP) {
-                HMENU menu = CreatePopupMenu();
-                AppendMenuW(menu, MF_STRING, 1,
-                            g_enabled ? L"Pause shortcuts" : L"Resume shortcuts");
-                AppendMenuW(menu, MF_STRING, 2, L"Select a window");
-                AppendMenuW(menu, MF_STRING | (g_timerCheck ? MF_CHECKED : 0),
-                            3, L"Poll for Ctrl+Alt+F4");
-                POINT point;
-                GetCursorPos(&point);
-                SetForegroundWindow(window);
-                UINT selected = TrackPopupMenu(menu, TPM_BOTTOMALIGN |
-                    TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
-                    point.x, point.y, 0, window, nullptr);
-                DestroyMenu(menu);
-                PostMessageW(window, WM_NULL, 0, 0);
-                if (selected == 1) {
-                    SetEnabled(window, !g_enabled);
-                } else if (selected == 2) {
-                    OpenPicker(window);
-                } else if (selected == 3) {
-                    g_timerCheck = !g_timerCheck;
-                    Wh_SetIntValue(L"timerCheckSource", g_configuredTimerCheck);
-                    Wh_SetIntValue(L"timerCheckOverride", g_timerCheck ? 2 : 1);
-                    UpdatePolling(window);
-                }
-            }
-            return 0;
         case WM_TIMER:
-            if (wParam == kPollTimer && g_enabled && g_timerCheck) {
+            if (wParam == kPollTimer && g_timerCheck) {
                 if ((GetAsyncKeyState(VK_LCONTROL) & 0x8000) &&
                     (GetAsyncKeyState(VK_LMENU) & 0x8000) &&
                     (GetAsyncKeyState(VK_F4) & 0x8000)) {
@@ -414,12 +322,10 @@ DWORD WINAPI RunSuperF4(void*) {
 
     g_window.store(window);
     SetLayeredWindowAttributes(window, 0, 1, LWA_ALPHA);
-    g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     g_keyboard = SetWindowsHookExW(WH_KEYBOARD_LL, KeyboardHook, instance, 0);
     if (!g_keyboard) {
         Wh_Log(L"Cannot watch SuperF4 shortcuts (%lu)", GetLastError());
     }
-    SetEnabled(window, true);
     LoadSettings(window);
 
     while (MsgWaitForMultipleObjects(1, &g_stop, FALSE, INFINITE,
@@ -431,7 +337,6 @@ DWORD WINAPI RunSuperF4(void*) {
         }
     }
 
-    SetEnabled(window, false);
     if (g_keyboard) {
         UnhookWindowsHookEx(g_keyboard);
     }
@@ -439,8 +344,6 @@ DWORD WINAPI RunSuperF4(void*) {
         UnhookWindowsHookEx(g_mouse);
         g_mouse = nullptr;
     }
-    g_showTray = false;
-    UpdateTray(window);
     g_window.store(nullptr);
     DestroyWindow(window);
     UnregisterClassW(kWindowClass, instance);
@@ -469,9 +372,6 @@ void WhTool_ModSettingsChanged() {
 }
 
 void WhTool_ModUninit() {
-    if (HWND window = g_window.load()) {
-        PostMessageW(window, WM_CANCELMODE, 0, 0);
-    }
     SetEvent(g_stop);
     WaitForSingleObject(g_thread, INFINITE);
     CloseHandle(g_thread);
