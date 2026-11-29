@@ -2,7 +2,7 @@
 // @id              explorer-tab-utility
 // @name            Explorer Tab Utility
 // @description     Opens Explorer windows as tabs and adds customizable shortcuts to manage them
-// @version         1.0.0
+// @version         1.0.1
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         explorer.exe
@@ -29,7 +29,7 @@ Open paths can be folders, files, programs, URLs, or Shell folder identifiers. E
 
 The tab search shortcut opens a searchable list of current and recently closed tabs. Use the arrow keys or Tab to move through the list. Press Enter to open or switch to the selected location. Hold Shift to open a separate window or Ctrl to duplicate the location.
 
-The tray icon gives quick access to the tab search and the keyboard, mouse, window routing, and tab reuse switches. Windhawk manages installation, updates, and activation. Stop the standalone Explorer Tab Utility and disable other mods that intercept the same shortcuts or route new Explorer windows before enabling this mod.
+You can assign shortcuts to open tab search or show the keyboard, mouse, window routing, and tab reuse controls. Windhawk manages installation, updates, and activation. Stop the standalone Explorer Tab Utility and disable other mods that intercept the same shortcuts or route new Explorer windows before enabling this mod.
 
 Based on the behavior of [Explorer Tab Utility 2.5.0](https://github.com/w4po/ExplorerTabUtility/tree/v2.5.0) by w4po.
 */
@@ -52,8 +52,6 @@ Based on the behavior of [Explorer Tab Utility 2.5.0](https://github.com/w4po/Ex
 - preserveTheme: true
   $name: Preserve custom Explorer themes
   $description: Move new windows off-screen during routing to avoid changing their transparency.
-- hideTrayIcon: false
-  $name: Hide tray icon
 - shortcuts:
   - - name: Home
       $name: Name
@@ -157,10 +155,9 @@ constexpr UINT kCloseTab = 0xA021;
 constexpr UINT kSelectTab = 0xA221;
 constexpr UINT kWork = WM_APP + 1;
 constexpr UINT kSettingsChanged = WM_APP + 2;
-constexpr UINT kTray = WM_APP + 3;
-constexpr UINT kEndInteraction = WM_APP + 4;
-constexpr UINT kShellRegistered = WM_APP + 5;
-constexpr UINT kTabChanged = WM_APP + 6;
+constexpr UINT kEndInteraction = WM_APP + 3;
+constexpr UINT kShellRegistered = WM_APP + 4;
+constexpr UINT kTabChanged = WM_APP + 5;
 constexpr ULONG_PTR kInputMarker = 0x45545531;
 constexpr UINT_PTR kTimer = 1;
 constexpr wchar_t kWorkerClass[] = L"Windhawk.ExplorerTabUtility";
@@ -210,15 +207,12 @@ constexpr std::pair<std::wstring_view, Action> kActions[] = {
 using Keys = std::array<bool, 256>;
 
 struct Shortcut {
-    std::wstring name;
     std::wstring label;
-    std::wstring storageKey;
     Keys keys{};
     int mouseButton = 0;
     Action action = Action::Open;
     std::wstring path;
     bool explorer = false;
-    bool enabledByDefault = false;
     bool enabled = false;
     bool handled = false;
     bool asTab = false;
@@ -234,7 +228,6 @@ struct Settings {
     bool saveClosedHistory;
     bool restorePreviousWindows;
     bool preserveTheme;
-    bool hideTrayIcon;
     std::vector<Shortcut> shortcuts;
 };
 
@@ -247,7 +240,6 @@ struct Command {
 };
 
 std::shared_ptr<const Settings> g_settings;
-std::mutex g_settingsMutex;
 std::atomic<HWND> g_workerWindow;
 std::atomic<DWORD> g_inputThreadId;
 std::atomic<bool> g_keyboardHook;
@@ -309,7 +301,6 @@ int ParseKey(std::wstring key) {
 }
 
 void LoadSettings() {
-    std::lock_guard lock(g_settingsMutex);
     auto settings = std::make_shared<Settings>();
     settings->keyboardHook = Wh_GetIntSetting(L"keyboardHook");
     settings->mouseHook = Wh_GetIntSetting(L"mouseHook");
@@ -318,7 +309,6 @@ void LoadSettings() {
     settings->saveClosedHistory = Wh_GetIntSetting(L"saveClosedHistory");
     settings->restorePreviousWindows = Wh_GetIntSetting(L"restorePreviousWindows");
     settings->preserveTheme = Wh_GetIntSetting(L"preserveTheme");
-    settings->hideTrayIcon = Wh_GetIntSetting(L"hideTrayIcon");
     for (int i = 0;; i++) {
         PCWSTR action = Wh_GetStringSetting(L"shortcuts[%d].action", i);
         if (!*action) {
@@ -363,31 +353,10 @@ void LoadSettings() {
         shortcut.explorer = wcscmp(scope, L"explorer") == 0;
         Wh_FreeStringSetting(scope);
         shortcut.action = found->second;
-        PCWSTR name = Wh_GetStringSetting(L"shortcuts[%d].name", i);
-        shortcut.name = *name ? name : shortcut.label;
-        Wh_FreeStringSetting(name);
         PCWSTR path = Wh_GetStringSetting(L"shortcuts[%d].path", i);
         shortcut.path = path;
         Wh_FreeStringSetting(path);
-        shortcut.enabledByDefault = Wh_GetIntSetting(L"shortcuts[%d].enabled", i);
-        shortcut.enabled = shortcut.enabledByDefault;
-        uint64_t profile = 14695981039346656037ULL;
-        for (std::wstring_view field :
-             {std::wstring_view(shortcut.name), std::wstring_view(shortcut.label),
-              found->first}) {
-            for (wchar_t character : field) {
-                profile = (profile ^ character) * 1099511628211ULL;
-            }
-            profile = (profile ^ 0xFF) * 1099511628211ULL;
-        }
-        shortcut.storageKey = L"shortcut-" + std::to_wstring(profile) + L"-" +
-                              std::to_wstring(i);
-        int saved = Wh_GetIntValue(shortcut.storageKey.c_str(), -1);
-        if (saved >= 0 && (saved >> 1) == shortcut.enabledByDefault) {
-            shortcut.enabled = saved & 1;
-        } else if (saved >= 0) {
-            Wh_DeleteValue(shortcut.storageKey.c_str());
-        }
+        shortcut.enabled = Wh_GetIntSetting(L"shortcuts[%d].enabled", i);
         shortcut.handled = Wh_GetIntSetting(L"shortcuts[%d].handled", i);
         shortcut.asTab = Wh_GetIntSetting(L"shortcuts[%d].asTab", i);
         shortcut.doubleClick = Wh_GetIntSetting(L"shortcuts[%d].doubleClick", i);
@@ -903,7 +872,6 @@ class Utility {
     void TabChanged();
     void ShowSearch();
     void ShowControls();
-    void TrayMenu();
     void SaveSession();
     LRESULT SearchMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT ControlsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -931,7 +899,6 @@ class Utility {
     std::vector<Command> scheduled;
     std::vector<std::pair<std::wstring, ULONGLONG>> explicitWindows;
     std::filesystem::path historyPath;
-    bool hasTray = false;
     bool dirty = false;
     bool busy = false;
     ULONGLONG refreshUntil = 0;
@@ -950,7 +917,6 @@ class Utility {
     void Toggle(unsigned id);
     void LoadHistory();
     void SaveHistory();
-    void UpdateTray();
     void FillSearch();
     void OpenSearchResult();
 };
@@ -1878,31 +1844,10 @@ void Utility::Execute(const Command& command) {
     refreshUntil = GetTickCount64() + 400;
 }
 
-constexpr UINT kTaskMenuBase = 100;
-constexpr UINT kProfileMenuBase = 1000;
 constexpr UINT kSearchEdit = 1;
 constexpr UINT kSearchList = 2;
 constexpr UINT kClearHistory = 3;
-
-void Utility::UpdateTray() {
-    NOTIFYICONDATAW icon{sizeof(icon)};
-    icon.hWnd = window;
-    icon.uID = 1;
-    if (settings->hideTrayIcon) {
-        if (hasTray) {
-            Shell_NotifyIconW(NIM_DELETE, &icon);
-            hasTray = false;
-        }
-        return;
-    }
-    if (!hasTray) {
-        icon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-        icon.uCallbackMessage = kTray;
-        icon.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-        wcscpy_s(icon.szTip, L"Explorer Tab Utility");
-        hasTray = Shell_NotifyIconW(NIM_ADD, &icon);
-    }
-}
+constexpr UINT kControlsSearch = 5;
 
 void Utility::Reload() {
     auto next = std::atomic_load(&g_settings);
@@ -1932,7 +1877,6 @@ void Utility::Reload() {
     if (input) {
         PostThreadMessageW(input, WM_NULL, 0, 0);
     }
-    UpdateTray();
     if (controls) {
         DestroyWindow(controls);
         ShowControls();
@@ -1963,67 +1907,6 @@ void Utility::Toggle(unsigned id) {
     DWORD input = g_inputThreadId;
     if (input) {
         PostThreadMessageW(input, WM_NULL, 0, 0);
-    }
-}
-
-void Utility::TrayMenu() {
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
-        return;
-    }
-    AppendMenuW(menu, MF_STRING, kTaskMenuBase + 1, L"Search tabs");
-    AppendMenuW(menu, MF_STRING, kTaskMenuBase + 2, L"Open controls");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (g_keyboardHook ? MF_CHECKED : 0), 1,
-                L"Keyboard shortcuts");
-    AppendMenuW(menu, MF_STRING | (g_mouseHook ? MF_CHECKED : 0), 2,
-                L"Mouse shortcuts");
-    AppendMenuW(menu, MF_STRING | (windowHook ? MF_CHECKED : 0), 3,
-                L"Open new windows as tabs");
-    AppendMenuW(menu, MF_STRING | (reuseTabs ? MF_CHECKED : 0), 4,
-                L"Reuse matching open tabs");
-    HMENU profiles = nullptr;
-    if (!settings->shortcuts.empty()) {
-        profiles = CreatePopupMenu();
-        if (profiles) {
-            UINT id = kProfileMenuBase;
-            for (const Shortcut& shortcut : settings->shortcuts) {
-                std::wstring label = shortcut.name;
-                if (label != shortcut.label) {
-                    label += L"\t" + shortcut.label;
-                }
-                AppendMenuW(profiles, MF_STRING | (shortcut.enabled ? MF_CHECKED : 0),
-                            id++, label.c_str());
-            }
-            AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(profiles), L"Shortcuts");
-        }
-    }
-    POINT position;
-    GetCursorPos(&position);
-    SetForegroundWindow(window);
-    UINT selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
-                                   position.x, position.y, 0, window, nullptr);
-    PostMessageW(window, WM_NULL, 0, 0);
-    DestroyMenu(menu);
-    if (selected == kTaskMenuBase + 1) {
-        ShowSearch();
-    } else if (selected == kTaskMenuBase + 2) {
-        ShowControls();
-    } else if (selected >= kProfileMenuBase) {
-        std::lock_guard lock(g_settingsMutex);
-        auto current = std::atomic_load(&g_settings);
-        size_t index = selected - kProfileMenuBase;
-        if (current == settings && index < current->shortcuts.size()) {
-            auto updated = std::make_shared<Settings>(*current);
-            Shortcut& shortcut = updated->shortcuts[index];
-            shortcut.enabled = !shortcut.enabled;
-            Wh_SetIntValue(shortcut.storageKey.c_str(),
-                           (shortcut.enabledByDefault << 1) | shortcut.enabled);
-            settings = std::move(updated);
-            std::atomic_store(&g_settings, settings);
-        }
-    } else {
-        Toggle(selected);
     }
 }
 
@@ -2222,12 +2105,12 @@ LRESULT Utility::ControlsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
             SetControlFont(CreateWindowExW(
                 0, L"Button", L"Search tabs", WS_CHILD | WS_VISIBLE,
                 12, 121, 110, 27, hwnd,
-                reinterpret_cast<HMENU>(kTaskMenuBase + 1), GetModuleHandleW(nullptr), nullptr));
+                reinterpret_cast<HMENU>(kControlsSearch), GetModuleHandleW(nullptr), nullptr));
             return 0;
         }
         case WM_COMMAND:
             if (HIWORD(wParam) == BN_CLICKED) {
-                if (LOWORD(wParam) == kTaskMenuBase + 1) {
+                if (LOWORD(wParam) == kControlsSearch) {
                     ShowSearch();
                 } else {
                     Toggle(LOWORD(wParam));
@@ -2270,7 +2153,6 @@ LRESULT CALLBACK UtilityProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPar
             g_utility->TabChanged();
             return 0;
         case kEndInteraction:
-            EndMenu();
             EnumThreadWindows(GetCurrentThreadId(), [](HWND other, LPARAM) -> BOOL {
                 wchar_t name[16];
                 if (GetClassNameW(other, name, ARRAYSIZE(name)) &&
@@ -2279,13 +2161,6 @@ LRESULT CALLBACK UtilityProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPar
                 }
                 return TRUE;
             }, 0);
-            return 0;
-        case kTray:
-            if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) {
-                g_utility->TrayMenu();
-            } else if (lParam == WM_LBUTTONDBLCLK) {
-                g_utility->ShowControls();
-            }
             return 0;
         case WM_QUERYENDSESSION:
             g_utility->SaveSession();
@@ -2358,7 +2233,6 @@ bool Utility::Start() {
     if (!windowsHook) {
         return false;
     }
-    UpdateTray();
     refreshUntil = GetTickCount64() + 650;
     SetTimer(window, kTimer, 80, nullptr);
     g_workerWindow = window;
@@ -2394,12 +2268,6 @@ void Utility::Stop() {
     tabSubscriptions.clear();
     for (const auto& [frame, state] : pending) {
         state.Restore(frame);
-    }
-    if (hasTray) {
-        NOTIFYICONDATAW icon{sizeof(icon)};
-        icon.hWnd = window;
-        icon.uID = 1;
-        Shell_NotifyIconW(NIM_DELETE, &icon);
     }
     for (HWND hwnd : {search, controls, window}) {
         if (hwnd) {
