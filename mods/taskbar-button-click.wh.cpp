@@ -34,9 +34,6 @@ combination can be configured or disabled in the mod settings.
 Only Windows 10 64-bit and Windows 11 are supported. For older Windows versions
 check out [7+ Taskbar Tweaker](https://tweaker.ramensoftware.com/).
 
-**Note:** To customize the old taskbar on Windows 11 (if using ExplorerPatcher
-or a similar tool), enable the relevant option in the mod's settings.
-
 ![Demonstration](https://i.imgur.com/qeO9tLG.gif)
 */
 // ==/WindhawkModReadme==
@@ -93,7 +90,6 @@ enum class WinVersion {
     Unsupported,
     Win10,
     Win11,
-    Win11_24H2,
 };
 
 WinVersion g_winVersion;
@@ -101,12 +97,7 @@ WinVersion g_winVersion;
 std::atomic<bool> g_initialized;
 std::atomic<bool> g_explorerPatcherInitialized;
 
-struct TaskBtnGroupButtonInfo {
-    void* taskBtnGroup;
-    int buttonIndex;
-};
-
-std::unordered_map<void*, TaskBtnGroupButtonInfo> g_lastTaskListActiveItem;
+std::unordered_map<void*, void*> g_lastTaskListActiveTaskItem;
 
 using CTaskListWnd_HandleClick_t = long(WINAPI*)(
     LPVOID pThis,
@@ -152,6 +143,9 @@ CTaskBand__EndTask_t CTaskBand__EndTask_Original;
 
 using CTaskBtnGroup_GetGroupType_t = int(WINAPI*)(LPVOID pThis);
 CTaskBtnGroup_GetGroupType_t CTaskBtnGroup_GetGroupType_Original;
+
+using CTaskBtnGroup_GetNumItems_t = int(WINAPI*)(LPVOID pThis);
+CTaskBtnGroup_GetNumItems_t CTaskBtnGroup_GetNumItems_Original;
 
 using CTaskBtnGroup_GetGroup_t = LPVOID(WINAPI*)(LPVOID pThis);
 CTaskBtnGroup_GetGroup_t CTaskBtnGroup_GetGroup_Original;
@@ -271,19 +265,27 @@ long WINAPI CTaskBand_Launch_Hook(LPVOID pThis,
 
         if (g_settings.multipleItemsBehavior ==
             MULTIPLE_ITEMS_BEHAVIOR_CLOSE_FOREGROUND) {
-            auto it =
-                g_lastTaskListActiveItem.find(g_pTaskListLongPtrHandlingClick);
-            if (it == g_lastTaskListActiveItem.end()) {
+            auto it = g_lastTaskListActiveTaskItem.find(
+                g_pTaskListLongPtrHandlingClick);
+            if (it == g_lastTaskListActiveTaskItem.end()) {
                 return 0;
             }
 
-            const auto& lastActiveItem = it->second;
-            if (lastActiveItem.taskBtnGroup != g_pCTaskListWndTaskBtnGroup ||
-                lastActiveItem.buttonIndex < 0) {
-                return 0;
+            void* lastActiveTaskItem = it->second;
+
+            int buttonsCount =
+                CTaskBtnGroup_GetNumItems_Original(g_pCTaskListWndTaskBtnGroup);
+            for (int i = 0; i < buttonsCount; i++) {
+                if ((LONG_PTR*)CTaskBtnGroup_GetTaskItem_Original(
+                        g_pCTaskListWndTaskBtnGroup, i) == lastActiveTaskItem) {
+                    taskItemIndex = i;
+                    break;
+                }
             }
 
-            taskItemIndex = lastActiveItem.buttonIndex;
+            if (taskItemIndex < 0) {
+                return 0;
+            }
         }
     } else {
         taskItemIndex = g_CTaskListWndTaskItemIndex;
@@ -341,10 +343,10 @@ void WINAPI CTaskListWnd__SetActiveItem_Hook(LPVOID pThis,
                                              int buttonIndex) {
     Wh_Log(L">");
 
-    g_lastTaskListActiveItem[pThis] = {
-        .taskBtnGroup = taskBtnGroup,
-        .buttonIndex = buttonIndex,
-    };
+    g_lastTaskListActiveTaskItem[pThis] =
+        taskBtnGroup
+            ? CTaskBtnGroup_GetTaskItem_Original(taskBtnGroup, buttonIndex)
+            : nullptr;
 
     CTaskListWnd__SetActiveItem_Original(pThis, taskBtnGroup, buttonIndex);
 }
@@ -376,7 +378,9 @@ VS_FIXEDFILEINFO* GetModuleVersionInfo(HMODULE hModule, UINT* puPtrLen) {
     return (VS_FIXEDFILEINFO*)pFixedFileInfo;
 }
 
-WinVersion GetExplorerVersion() {
+WinVersion GetExplorerVersion(bool* hasWin10Taskbar) {
+    *hasWin10Taskbar = false;
+
     VS_FIXEDFILEINFO* fixedFileInfo = GetModuleVersionInfo(nullptr, nullptr);
     if (!fixedFileInfo) {
         return WinVersion::Unsupported;
@@ -391,12 +395,12 @@ WinVersion GetExplorerVersion() {
 
     switch (major) {
         case 10:
+            // explorer.exe includes the Win10 taskbar before this build.
+            *hasWin10Taskbar = build < 26100 || (build == 26100 && qfe < 1301);
             if (build < 22000) {
                 return WinVersion::Win10;
-            } else if (build < 26100) {
-                return WinVersion::Win11;
             } else {
-                return WinVersion::Win11_24H2;
+                return WinVersion::Win11;
             }
             break;
     }
@@ -449,6 +453,8 @@ bool HookExplorerPatcherSymbols(HMODULE explorerPatcherModule) {
          &CTaskBand__EndTask_Original},
         {R"(?GetGroupType@CTaskBtnGroup@@UEAA?AW4eTBGROUPTYPE@@XZ)",
          &CTaskBtnGroup_GetGroupType_Original},
+        {R"(?GetNumItems@CTaskBtnGroup@@UEAAHXZ)",
+         &CTaskBtnGroup_GetNumItems_Original},
         {R"(?GetGroup@CTaskBtnGroup@@UEAAPEAUITaskGroup@@XZ)",
          &CTaskBtnGroup_GetGroup_Original},
         {R"(?GetTaskItem@CTaskBtnGroup@@UEAAPEAUITaskItem@@H@Z)",
@@ -589,6 +595,10 @@ bool HookTaskbarSymbols() {
             &CTaskBtnGroup_GetGroupType_Original,
         },
         {
+            {LR"(public: virtual int __cdecl CTaskBtnGroup::GetNumItems(void))"},
+            &CTaskBtnGroup_GetNumItems_Original,
+        },
+        {
             {LR"(public: virtual struct ITaskGroup * __cdecl CTaskBtnGroup::GetGroup(void))"},
             &CTaskBtnGroup_GetGroup_Original,
         },
@@ -658,15 +668,14 @@ BOOL Wh_ModInit() {
 
     LoadSettings();
 
-    g_winVersion = GetExplorerVersion();
+    bool hasWin10Taskbar;
+    g_winVersion = GetExplorerVersion(&hasWin10Taskbar);
     if (g_winVersion == WinVersion::Unsupported) {
         Wh_Log(L"Unsupported Windows version");
         return FALSE;
     }
 
     if (g_settings.oldTaskbarOnWin11) {
-        bool hasWin10Taskbar = g_winVersion < WinVersion::Win11_24H2;
-
         if (g_winVersion >= WinVersion::Win11) {
             g_winVersion = WinVersion::Win10;
         }
@@ -686,9 +695,9 @@ BOOL Wh_ModInit() {
     HMODULE kernelBaseModule = GetModuleHandle(L"kernelbase.dll");
     auto pKernelBaseLoadLibraryExW = (decltype(&LoadLibraryExW))GetProcAddress(
         kernelBaseModule, "LoadLibraryExW");
-    WindhawkUtils::Wh_SetFunctionHookT(pKernelBaseLoadLibraryExW,
-                                       LoadLibraryExW_Hook,
-                                       &LoadLibraryExW_Original);
+    WindhawkUtils::SetFunctionHook(pKernelBaseLoadLibraryExW,
+                                   LoadLibraryExW_Hook,
+                                   &LoadLibraryExW_Original);
 
     g_initialized = true;
 
