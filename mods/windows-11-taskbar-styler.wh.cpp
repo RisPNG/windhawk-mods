@@ -842,93 +842,6 @@ const Theme g_themeSquircle = {{
         L"Margin=1"}},
 }};
 
-const Theme g_themeSquircle_variant_WeatherOnTheRight = {{
-    ThemeTargetStyles{L"Rectangle#BackgroundFill", {
-        L"Fill=Transparent"}},
-    ThemeTargetStyles{L"Grid#IconPanel@RunningIndicatorStates > Border#BackgroundElement, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Border#BackgroundElement", {
-        L"Background@NoRunningIndicator:=<AcrylicBrush TintOpacity=\"0.2\" TintColor=\"#222222\" FallbackColor=\"#DD222222\" />",
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#DD222222\" />",
-        L"Margin=0",
-        L"BorderThickness@NoRunningIndicator=1",
-        L"Background@InactiveRunningIndicator:=<AcrylicBrush TintOpacity=\"0.7\" TintColor=\"Black\" FallbackColor=\"#DD222222\" />",
-        L"Background@ActiveRunningIndicator:=<AcrylicBrush TintOpacity=\"1\" TintColor=\"Black\" FallbackColor=\"#DD222222\" />"}},
-    ThemeTargetStyles{L"StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />",
-        L"Margin=0,5,18,5",
-        L"Padding=10,0,0,0",
-        L"CornerRadius=5"}},
-    ThemeTargetStyles{L"Taskbar.SearchBoxButton", {
-        L"Margin=0,-2,0,0"}},
-    ThemeTargetStyles{L"Border#MultiWindowElement", {
-        L"Height=0"}},
-    ThemeTargetStyles{L"Grid#OverflowRootGrid > Border", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />"}},
-    ThemeTargetStyles{L"Grid", {
-        L"RequestedTheme=2"}},
-    ThemeTargetStyles{L"Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel > Grid > Border#BackgroundElement@CommonStates, Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel > Border#BackgroundElement@CommonStates", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />",
-        L"Width=125",
-        L"BorderBrush=Transparent"}},
-    ThemeTargetStyles{L"Grid#OverflowRootGrid", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />",
-        L"Padding=0",
-        L"Margin=0,0,0,12",
-        L"CornerRadius=5"}},
-    ThemeTargetStyles{L"Taskbar.ExperienceToggleButton#LaunchListButton > Taskbar.TaskListButtonPanel > Grid > Border, Taskbar.ExperienceToggleButton#LaunchListButton > Taskbar.TaskListButtonPanel > Border", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />"}},
-    ThemeTargetStyles{L"Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton", {
-        L"Margin=20,1,-20,1"}},
-    ThemeTargetStyles{L"Grid#AugmentedEntryPointContentGrid", {
-        L"Margin=10,0,-5,0"}},
-    ThemeTargetStyles{L"Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Task View] > Taskbar.TaskListButtonPanel > Grid > Border, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Task View] > Taskbar.TaskListButtonPanel > Border", {
-        L"CornerRadius=0,5,5,0"}},
-    ThemeTargetStyles{L"SearchUx.SearchUI.SearchBoxButton", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB333333\" />"}},
-    ThemeTargetStyles{L"SearchUx.SearchUI.SearchButtonRootGrid > Grid > Border, SearchUx.SearchUI.SearchButtonRootGrid > Border", {
-        L"Opacity=0"}},
-    ThemeTargetStyles{L"SearchUx.SearchUI.SearchButtonRootGrid", {
-        L"Background:=<AcrylicBrush TintOpacity=\"0.8\" TintColor=\"Black\" FallbackColor=\"#BB222222\" />",
-        L"MinWidth=0",
-        L"CornerRadius=0,5,5,0",
-        L"Margin=0,4,2,4"}},
-    ThemeTargetStyles{L"SearchUx.SearchUI.SearchBoxButton#SearchBox > SearchUx.SearchUI.SearchButtonRootGrid@CommonStates > Grid > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon, SearchUx.SearchUI.SearchBoxButton#SearchBox > SearchUx.SearchUI.SearchButtonRootGrid@CommonStates > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon", {
-        L"Margin=14,0,0,0"}},
-    ThemeTargetStyles{L"Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Start] > Taskbar.TaskListButtonPanel > Grid > Border, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Start] > Taskbar.TaskListButtonPanel > Border", {
-        L"Margin=1,0,0,0"}},
-    ThemeTargetStyles{L"Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Start] > Taskbar.TaskListButtonPanel", {
-        L"RenderTransform:=<TranslateTransform X=\"5\" />"}},
-    ThemeTargetStyles{L"Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Task View] > Taskbar.TaskListButtonPanel", {
-        L"RenderTransform:=<TranslateTransform X=\"-9\" />"}},
-    ThemeTargetStyles{L"Border#BackgroundBorder", {
-        L"Margin=0,3,0,3"}},
-    ThemeTargetStyles{L"Taskbar.TaskbarBackground#HoverFlyoutBackgroundControl > Grid > Rectangle#BackgroundFill", {
-        L"Fill:=<WindhawkBlur BlurAmount=\"12\" TintColor=\"#00000000\" />"}},
-    ThemeTargetStyles{L"Border#BackgroundElement", {
-        L"BorderThickness=0"}},
-    ThemeTargetStyles{L"Rectangle#BackgroundStroke", {
-        L"Visibility=Collapsed"}},
-    ThemeTargetStyles{L"Grid#IconPanel@CommonStates > Border#BackgroundElement, Taskbar.TaskListLabeledButtonPanel@CommonStates > Border#BackgroundElement", {
-        L"BorderBrush=Transparent",
-        L"BorderBrush@ActivePointerOver:=<AcrylicBrush TintOpacity=\"0.2\" TintColor=\"Black\" FallbackColor=\"#DD222222\" />",
-        L"BorderBrush@InactivePointerOver:=<AcrylicBrush TintOpacity=\"0.2\" TintColor=\"Black\" FallbackColor=\"#DD222222\" />",
-        L"CornerRadius=5"}},
-    ThemeTargetStyles{L"Grid#IconPanel@CommonStates > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel@CommonStates > Rectangle#RunningIndicator", {
-        L"Fill=Transparent",
-        L"Fill@ActivePointerOver:=<AcrylicBrush TintOpacity=\"0.4\" TintColor=\"#88444444\" FallbackColor=\"#BB222222\" />",
-        L"Fill@InactivePointerOver:=<AcrylicBrush TintOpacity=\"0.2\" TintColor=\"#88444444\" FallbackColor=\"#BB222222\" />",
-        L"Fill@MultiWindowNormal=#22AAAABB",
-        L"Fill@MultiWindowPointerOver=#88AAAABB",
-        L"Fill@MultiWindowActive=#88AAAABB",
-        L"Fill@MultiWindowPressed=#88AAAABB",
-        L"Fill@RequestingAttention:=<SolidColorBrush Opacity=\"0.4\" Color=\"DarkOrange\" />",
-        L"Fill@RequestingAttentionPointerOver:=<SolidColorBrush Opacity=\"0.4\" Color=\"Orange\" />",
-        L"RadiusX=5",
-        L"RadiusY=5",
-        L"Height=38",
-        L"Width=39",
-        L"MinWidth=Auto"}},
-}};
-
 const Theme g_themeMatter = {{
     ThemeTargetStyles{L"Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill", {
         L"Fill := $transparent"}},
@@ -11630,11 +11543,15 @@ void ForgetElementId(InstanceHandle handle);
 
 void ApplyCustomizations(ElementId elementId,
                          winrt::Windows::UI::Xaml::FrameworkElement element,
-                         PCWSTR fallbackClassName);
+                         PCWSTR fallbackClassName,
+                         bool waitForMeasure = true);
 void CleanupCustomizations(ElementId elementId);
 void QueueDiagnosticsRelease(InstanceHandle handle);
 
 void HandleClickThroughIslandRoot(
+    winrt::Windows::Foundation::IInspectable const& inspectable);
+void TrackIslandRootWindow(
+    InstanceHandle handle,
     winrt::Windows::Foundation::IInspectable const& inspectable);
 
 HMODULE GetCurrentModuleHandle() {
@@ -11919,6 +11836,7 @@ HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation relation, Visu
             {
                 Wh_Log(L"Skipping non-FrameworkElement");
                 HandleClickThroughIslandRoot(inspectable);
+                TrackIslandRootWindow(element.Handle, inspectable);
             }
         }
         else if (mutationType == Remove)
@@ -12228,9 +12146,11 @@ using namespace std::string_view_literals;
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.ViewManagement.h>
+#include <winrt/Windows.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Data.h>
 #include <winrt/Windows.UI.Xaml.Hosting.h>
+#include <winrt/Windows.UI.Xaml.Interop.h>
 #include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Media.Animation.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
@@ -12567,7 +12487,8 @@ thread_local std::vector<ElementCustomizationRules>
 struct OriginalValue {
     winrt::Windows::Foundation::IInspectable value;
     Data::BindingBase binding{nullptr};
-    // A TemplateBinding, which reads back as nothing and can't be set again.
+    // A TemplateBinding to the templated parent's property of the same name,
+    // which reads back as nothing and can't be set again.
     bool templateBound = false;
 };
 
@@ -12647,6 +12568,12 @@ struct ElementCustomizationState {
         VisualStateGroup,
         std::shared_ptr<ElementCustomizationStateForVisualStateGroup>>>
         perVisualStateGroup;
+
+    // Set while the styles wait for the element's first measure, see
+    // WaitForMeasureToApplyCustomizations.
+    FrameworkElement::Loading_revoker loadingRevoker;
+    FrameworkElement::Loading_revoker parentLoadingRevoker;
+    std::wstring waitingFallbackClassName;
 };
 
 thread_local std::unordered_map<ElementId, ElementCustomizationState>
@@ -13309,8 +13236,61 @@ winrt::Windows::Foundation::IInspectable ReadLocalValueWithWorkaround(
     return value;
 }
 
+// UIElement.Translation isn't a dependency property, which is what a rule's
+// property is resolved to and keyed by. Translation rules are keyed by a
+// stand-in attached property instead, which is never set on an element:
+// SetOrClearValue and ReadOriginalValue use the element's Translation in its
+// place. A change the app makes to Translation isn't noticed, since it has no
+// change notification.
+constexpr std::wstring_view kTranslationPropertyName = L"Translation";
+
+// The stand-in's ABI pointer once registered. Its reference is never released:
+// XAML keeps a registered property for the lifetime of the process, and a
+// static's destructor would release it on unload, off the UI thread.
+std::atomic<void*> g_translationProperty;
+
+// Registers the stand-in on first use, which a Translation rule makes. Null if
+// registering failed.
+DependencyProperty TranslationProperty() {
+    static void* const abi = []() -> void* {
+        try {
+            void* registered =
+                winrt::detach_abi(DependencyProperty::RegisterAttached(
+                    L"WindhawkStylerTranslation",
+                    winrt::xaml_typename<
+                        winrt::Windows::Foundation::IInspectable>(),
+                    winrt::xaml_typename<UIElement>(),
+                    PropertyMetadata(nullptr)));
+            g_translationProperty = registered;
+            return registered;
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+            return nullptr;
+        }
+    }();
+
+    DependencyProperty property{nullptr};
+    winrt::copy_from_abi(property, abi);
+    return property;
+}
+
+bool IsTranslationProperty(DependencyProperty const& property) {
+    return property && winrt::get_abi(property) == g_translationProperty.load();
+}
+
+bool IsTemplateBoundToSameName(
+    FrameworkElement const& element,
+    DependencyProperty const& property,
+    winrt::Windows::Foundation::IInspectable const& value);
+
 OriginalValue ReadOriginalValue(DependencyObject elementDo,
                                 DependencyProperty property) {
+    if (IsTranslationProperty(property)) {
+        auto element = elementDo.try_as<UIElement>();
+        return {element ? winrt::box_value(element.Translation())
+                        : DependencyProperty::UnsetValue()};
+    }
+
     bool bound = false;
     OriginalValue original{
         ReadLocalValueWithWorkaround(elementDo, property, &bound)};
@@ -13322,10 +13302,12 @@ OriginalValue ReadOriginalValue(DependencyObject elementDo,
     if (auto expression =
             element ? element.GetBindingExpression(property) : nullptr) {
         original.binding = expression.ParentBinding();
-    } else {
+    } else if (element) {
         // A null is taken to be an explicit one, which a binding mustn't
         // replace.
-        original.templateBound = original.value != nullptr;
+        original.templateBound =
+            original.value != nullptr &&
+            IsTemplateBoundToSameName(element, property, original.value);
     }
 
     return original;
@@ -14325,7 +14307,10 @@ XamlBlurBrush::XamlBlurBrush(UIElement element,
                              std::optional<float> noiseDensity,
                              std::optional<winrt::Windows::UI::Color> fallbackColor,
                              winrt::hstring fallbackThemeResourceKey) :
-    m_compositor(wuxh::ElementCompositionPreview::GetElementVisual(element)
+    // A temporary element provides the compositor: a hand-off visual on
+    // `element` stops a MenuFlyoutPresenter from receiving pointer input.
+    m_compositor(wuxh::ElementCompositionPreview::GetElementVisual(
+                     Controls::Canvas())
                      .Compositor()),
     m_blurAmount(blurAmount),
     m_tint(tint),
@@ -15942,6 +15927,429 @@ bool IsImageRetryValue(DependencyObject const& target,
     });
 }
 
+// A template's animation, or a visual state's setter, which reaches into a
+// style's value through a path the value doesn't have, taken out of its
+// storyboard or state while the value is applied. For example, ProgressBar's
+// paused and error states animate (Shape.Fill).(SolidColorBrush.Color) of its
+// indicator, which fails with a blur brush as the fill, and a failure during
+// layout crashes the process. The objects are held rather than referenced
+// weakly, since a state can hand out a new wrapper of the same storyboard on
+// each call.
+struct WithheldAnimation {
+    DependencyObject element{nullptr};
+    DependencyProperty property{nullptr};
+    std::wstring path;
+    // A timeline with its storyboard, or a setter with its state.
+    Media::Animation::Storyboard storyboard{nullptr};
+    Media::Animation::Timeline timeline{nullptr};
+    VisualState state{nullptr};
+    SetterBase setter{nullptr};
+    uint32_t index = 0;
+};
+
+thread_local std::vector<WithheldAnimation> g_withheldAnimations;
+
+// Splits a storyboard's target property path after its first step, such as
+// "(Shape.Fill).(SolidColorBrush.Color)" into "Fill" and
+// ".(SolidColorBrush.Color)".
+std::pair<std::wstring_view, std::wstring_view> SplitFirstPathStep(
+    std::wstring_view path) {
+    size_t end =
+        path.starts_with(L'(') ? path.find(L')') : path.find_first_of(L".[");
+    if (end == path.npos) {
+        return {path, {}};
+    }
+
+    if (path[end] == L')') {
+        end++;
+    }
+
+    auto step = path.substr(0, end);
+    if (step.starts_with(L'(')) {
+        step = step.substr(1, step.size() - 2);
+    }
+    step.remove_prefix(step.rfind(L'.') + 1);
+
+    return {step, path.substr(end)};
+}
+
+// Whether a path which continues from a property, such as
+// ".(SolidColorBrush.Color)", resolves with `value` as the property's value.
+// The path is resolved on a holder, as in IsXamlAnimationCopy. A value which
+// no holder takes is taken to resolve.
+bool AnimationPathResolvesThrough(
+    winrt::Windows::Foundation::IInspectable const& value,
+    std::wstring_view restOfPath) {
+    DependencyObject holder{nullptr};
+    DependencyProperty property{nullptr};
+    std::wstring path;
+    if (value.try_as<Media::Brush>()) {
+        holder = Controls::Border();
+        property = Controls::Border::BackgroundProperty();
+        path = L"(Border.Background)";
+    } else if (value.try_as<Media::Transform>()) {
+        holder = Media::SolidColorBrush();
+        property = Media::Brush::TransformProperty();
+        path = L"(Brush.Transform)";
+    } else {
+        return true;
+    }
+
+    path += restOfPath;
+
+    try {
+        holder.SetValue(property, value);
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return true;
+    }
+
+    try {
+        // Without key frames, beginning the storyboard only resolves the path.
+        Media::Animation::ObjectAnimationUsingKeyFrames animation;
+        Media::Animation::Storyboard::SetTarget(animation, holder);
+        Media::Animation::Storyboard::SetTargetProperty(animation, path);
+        Media::Animation::Storyboard storyboard;
+        storyboard.Children().Append(animation);
+        storyboard.Begin();
+        storyboard.Stop();
+        return true;
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"%s doesn't resolve with %s: %08X", path.c_str(),
+               winrt::get_class_name(value).c_str(), ex.code());
+        return false;
+    }
+}
+
+// Changes a storyboard's animations, which can't be changed while it's active,
+// so an active one is stopped for the change and begun again.
+template <typename F>
+void ChangeStoryboardChildren(Media::Animation::Storyboard const& storyboard,
+                              F&& change) {
+    bool active =
+        storyboard.GetCurrentState() != Media::Animation::ClockState::Stopped;
+    if (active) {
+        storyboard.Stop();
+    }
+
+    change(storyboard.Children());
+
+    if (active) {
+        storyboard.Begin();
+    }
+}
+
+// Calls `f` with each visual state group whose storyboards can name the
+// element, and the element which has the group. A storyboard names its targets
+// in the namescope of the element which has its visual state groups, which is
+// the element itself or an ancestor below its templated parent.
+template <typename F>
+void ForEachVisualStateGroupNaming(FrameworkElement const& element, F&& f) {
+    auto owner = element;
+    while (true) {
+        for (const auto& group :
+             VisualStateManager::GetVisualStateGroups(owner)) {
+            f(owner, group);
+        }
+
+        auto parentDo = Media::VisualTreeHelper::GetParent(owner);
+        auto parent = parentDo ? parentDo.try_as<FrameworkElement>() : nullptr;
+        if (!parent || parent.try_as<Controls::Control>()) {
+            break;
+        }
+
+        owner = parent;
+    }
+}
+
+// The path of an animation which reaches into the element's property, such as
+// (Shape.Fill).(SolidColorBrush.Color) into Fill, or an empty string.
+std::wstring AnimationPathIntoProperty(
+    FrameworkElement const& owner,
+    FrameworkElement const& element,
+    std::wstring_view propertyName,
+    Media::Animation::Timeline const& timeline) {
+    std::wstring path(
+        Media::Animation::Storyboard::GetTargetProperty(timeline));
+    auto [step, rest] = SplitFirstPathStep(path);
+    if (step != propertyName || !rest.starts_with(L'.')) {
+        return {};
+    }
+
+    auto targetName = Media::Animation::Storyboard::GetTargetName(timeline);
+    if (targetName.empty() || owner.FindName(targetName) != element) {
+        return {};
+    }
+
+    return path;
+}
+
+// Puts back the animations withheld for the element's property which resolve
+// with `value`, the property's new value, or all of them for a null value. A
+// null element stands for every element.
+void PutBackWithheldAnimations(
+    DependencyObject const& elementDo,
+    DependencyProperty const& property,
+    winrt::Windows::Foundation::IInspectable const& value) {
+    std::vector<WithheldAnimation> putBack;
+    for (auto it = g_withheldAnimations.begin();
+         it != g_withheldAnimations.end();) {
+        if ((elementDo &&
+             (it->element != elementDo || it->property != property)) ||
+            (value && !AnimationPathResolvesThrough(
+                          value, SplitFirstPathStep(it->path).second))) {
+            ++it;
+            continue;
+        }
+
+        putBack.push_back(std::move(*it));
+        it = g_withheldAnimations.erase(it);
+    }
+
+    // The last one withheld goes back first, so that each goes back to its
+    // index.
+    for (auto it = putBack.rbegin(); it != putBack.rend(); ++it) {
+        Wh_Log(L"Putting back %s of %s",
+               it->storyboard ? L"an animation" : L"a setter",
+               it->path.c_str());
+        try {
+            if (it->storyboard) {
+                ChangeStoryboardChildren(
+                    it->storyboard, [&](auto const& children) {
+                        children.InsertAt(std::min(it->index, children.Size()),
+                                          it->timeline);
+                    });
+            } else {
+                auto setters = it->state.Setters();
+                setters.InsertAt(std::min(it->index, setters.Size()),
+                                 it->setter);
+            }
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+}
+
+// Withholds the animations of a storyboard which reach into the element's
+// property through a path which doesn't resolve with `value`.
+void WithholdStoryboardAnimationsFailingWith(
+    FrameworkElement const& owner,
+    FrameworkElement const& element,
+    DependencyProperty const& property,
+    std::wstring_view propertyName,
+    winrt::Windows::Foundation::IInspectable const& value,
+    Media::Animation::Storyboard const& storyboard) {
+    auto children = storyboard.Children();
+    std::vector<std::pair<uint32_t, std::wstring>> failing;
+    for (uint32_t i = 0; i < children.Size(); i++) {
+        auto path = AnimationPathIntoProperty(owner, element, propertyName,
+                                              children.GetAt(i));
+        if (path.empty() || AnimationPathResolvesThrough(
+                                value, SplitFirstPathStep(path).second)) {
+            continue;
+        }
+
+        Wh_Log(L"Withholding an animation of %s", path.c_str());
+        failing.push_back({i, std::move(path)});
+    }
+
+    if (failing.empty()) {
+        return;
+    }
+
+    ChangeStoryboardChildren(storyboard, [&](auto const& children) {
+        // The last one first, so that the indexes before it stay.
+        for (auto it = failing.rbegin(); it != failing.rend(); ++it) {
+            auto& [index, path] = *it;
+            g_withheldAnimations.push_back({
+                .element = element,
+                .property = property,
+                .path = std::move(path),
+                .storyboard = storyboard,
+                .timeline = children.GetAt(index),
+                .index = index,
+            });
+            children.RemoveAt(index);
+        }
+    });
+}
+
+// Withholds the setters of a visual state which set one of `paths`.
+void WithholdStateSettersSetting(FrameworkElement const& element,
+                                 DependencyProperty const& property,
+                                 std::unordered_set<std::wstring> const& paths,
+                                 VisualState const& state) {
+    auto setters = state.Setters();
+    // From the last, so that the indexes before it stay.
+    for (uint32_t i = setters.Size(); i-- > 0;) {
+        auto setterBase = setters.GetAt(i);
+        auto setter = setterBase.try_as<Setter>();
+        auto target = setter ? setter.Target() : nullptr;
+        auto targetPath = target ? target.Path() : nullptr;
+        if (!targetPath) {
+            continue;
+        }
+
+        std::wstring path(targetPath.Path());
+        if (!paths.contains(path)) {
+            continue;
+        }
+
+        Wh_Log(L"Withholding a setter of %s", path.c_str());
+        g_withheldAnimations.push_back({
+            .element = element,
+            .property = property,
+            .path = std::move(path),
+            .state = state,
+            .setter = setterBase,
+            .index = i,
+        });
+        setters.RemoveAt(i);
+    }
+}
+
+// Withholds the animations and setters of the element's visual states which
+// reach into the property through a path which doesn't resolve with `value`,
+// which is about to be set, and puts back those withheld for an earlier value
+// which resolve with this one. Values which can't be animated through aren't
+// checked, and neither is a solid color brush, through which templates animate
+// the color.
+void WithholdAnimationsFailingWith(
+    DependencyObject const& elementDo,
+    DependencyProperty const& property,
+    winrt::Windows::Foundation::IInspectable const& value) {
+    bool check =
+        value && !value.try_as<Media::SolidColorBrush>() &&
+        (value.try_as<Media::Brush>() || value.try_as<Media::Transform>());
+    PutBackWithheldAnimations(elementDo, property, check ? value : nullptr);
+
+    auto element = elementDo.try_as<FrameworkElement>();
+    auto propertyName = GetPropertyName(property);
+    if (!check || !element || propertyName.empty()) {
+        return;
+    }
+
+    try {
+        std::vector<VisualState> states;
+        ForEachVisualStateGroupNaming(
+            element,
+            [&](FrameworkElement const& owner, VisualStateGroup const& group) {
+                for (const auto& state : group.States()) {
+                    states.push_back(state);
+                    if (auto storyboard = state.Storyboard()) {
+                        WithholdStoryboardAnimationsFailingWith(
+                            owner, element, property, propertyName, value,
+                            storyboard);
+                    }
+                }
+
+                for (const auto& transition : group.Transitions()) {
+                    if (auto storyboard = transition.Storyboard()) {
+                        WithholdStoryboardAnimationsFailingWith(
+                            owner, element, property, propertyName, value,
+                            storyboard);
+                    }
+                }
+            });
+
+        // A setter's target can't be read, so a setter is taken to target the
+        // element when it sets a path of an animation of the element which is
+        // withheld.
+        std::unordered_set<std::wstring> paths;
+        for (const auto& withheld : g_withheldAnimations) {
+            if (withheld.storyboard && withheld.element == elementDo &&
+                withheld.property == property) {
+                paths.insert(withheld.path);
+            }
+        }
+
+        if (!paths.empty()) {
+            for (const auto& state : states) {
+                WithholdStateSettersSetting(element, property, paths, state);
+            }
+        }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+    }
+}
+
+bool IsXamlAnimationCopy(winrt::Windows::Foundation::IInspectable const& value);
+bool IsCompositionBrushCopy(
+    winrt::Windows::Foundation::IInspectable const& value);
+
+// Stops the active storyboards of the element's visual states which animate
+// into the property's value, such as the color of its brush, to be begun again
+// once a new value is set. Such an animation keeps animating XAML's copy of the
+// value after the value is replaced, and beginning its storyboard again can
+// then fail. The copy replaces the value, so storyboards are only looked for if
+// the value is one.
+std::vector<Media::Animation::Storyboard> StopAnimationsIntoValue(
+    DependencyObject const& elementDo,
+    DependencyProperty const& property) {
+    std::vector<Media::Animation::Storyboard> stopped;
+    auto element = elementDo.try_as<FrameworkElement>();
+    auto propertyName = GetPropertyName(property);
+    if (!element || propertyName.empty()) {
+        return stopped;
+    }
+
+    try {
+        auto localValue = element.ReadLocalValue(property);
+        if (!IsCompositionBrushCopy(localValue) &&
+            !IsXamlAnimationCopy(localValue)) {
+            return stopped;
+        }
+
+        auto stopIfAnimatingInto =
+            [&](FrameworkElement const& owner,
+                Media::Animation::Storyboard const& storyboard) {
+                if (!storyboard || storyboard.GetCurrentState() ==
+                                       Media::Animation::ClockState::Stopped) {
+                    return;
+                }
+
+                for (const auto& timeline : storyboard.Children()) {
+                    auto path = AnimationPathIntoProperty(
+                        owner, element, propertyName, timeline);
+                    if (!path.empty()) {
+                        Wh_Log(L"Stopping a storyboard which animates %s",
+                               path.c_str());
+                        storyboard.Stop();
+                        stopped.push_back(storyboard);
+                        return;
+                    }
+                }
+            };
+
+        ForEachVisualStateGroupNaming(
+            element,
+            [&](FrameworkElement const& owner, VisualStateGroup const& group) {
+                if (auto state = group.CurrentState()) {
+                    stopIfAnimatingInto(owner, state.Storyboard());
+                }
+
+                for (const auto& transition : group.Transitions()) {
+                    stopIfAnimatingInto(owner, transition.Storyboard());
+                }
+            });
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+    }
+
+    return stopped;
+}
+
+void BeginStoryboards(
+    std::vector<Media::Animation::Storyboard> const& storyboards) {
+    for (const auto& storyboard : storyboards) {
+        try {
+            storyboard.Begin();
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+}
+
 // Returns the value written, UnsetValue for a clear, so that callers can
 // record what they applied. Reading it back is not an option: while a visual
 // state has a setter on the property, ReadLocalValue keeps reporting the value
@@ -15977,6 +16385,26 @@ winrt::Windows::Foundation::IInspectable SetOrClearValue(
         return nullptr;
     }
 
+    if (IsTranslationProperty(property)) {
+        if (auto uiElement = elementDo.try_as<UIElement>()) {
+            try {
+                // A clear puts back the default, as there's no local value.
+                auto translation =
+                    value == DependencyProperty::UnsetValue()
+                        ? winrt::Windows::Foundation::Numerics::float3{}
+                        : winrt::unbox_value<
+                              winrt::Windows::Foundation::Numerics::float3>(
+                              value);
+                Wh_Log(L"Setting translation %f,%f,%f", translation.x,
+                       translation.y, translation.z);
+                uiElement.Translation(translation);
+            } catch (winrt::hresult_error const& ex) {
+                Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+            }
+        }
+        return value;
+    }
+
     // If customized before
     // `winrt::Taskbar::implementation::TaskbarBackground::OnApplyTemplate` is
     // executed, it can lead to a crash, or the customization may be overridden.
@@ -16004,6 +16432,8 @@ winrt::Windows::Foundation::IInspectable SetOrClearValue(
                     Wh_Log(L"Running delayed SetValue for BackgroundFill");
                     g_elementPropertyModifying = true;
                     try {
+                        WithholdAnimationsFailingWith(elementDo, property,
+                                                      value);
                         elementDo.SetValue(property, value);
                     } catch (winrt::hresult_error const& ex) {
                         Wh_Log(L"Error %08X: %s", ex.code(),
@@ -16028,6 +16458,18 @@ winrt::Windows::Foundation::IInspectable SetOrClearValue(
         }
     }
 
+    // Before the value is set, since setting it while a storyboard animates
+    // into the previous one makes that animation fail. Storyboards are stopped
+    // only on the first apply, since a later one can run while XAML begins a
+    // storyboard.
+    std::vector<Media::Animation::Storyboard> stoppedStoryboards;
+    if (styleValue) {
+        WithholdAnimationsFailingWith(elementDo, property, value);
+        if (initialApply) {
+            stoppedStoryboards = StopAnimationsIntoValue(elementDo, property);
+        }
+    }
+
     if (value == DependencyProperty::UnsetValue()) {
         Wh_Log(L"Clearing property value");
         try {
@@ -16035,6 +16477,7 @@ winrt::Windows::Foundation::IInspectable SetOrClearValue(
         } catch (winrt::hresult_error const& ex) {
             Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
         }
+        BeginStoryboards(stoppedStoryboards);
         return value;
     }
 
@@ -16131,6 +16574,8 @@ winrt::Windows::Foundation::IInspectable SetOrClearValue(
         Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
     }
 
+    BeginStoryboards(stoppedStoryboards);
+
     return value;
 }
 
@@ -16214,6 +16659,26 @@ float ParseFloatInvariant(std::wstring_view sv) {
         throw std::runtime_error("Invalid float value");
     }
     return result;
+}
+
+// Parses a Translation value such as `0,0,32`. An empty value in the XAML
+// syntax clears it, as with other properties.
+winrt::Windows::Foundation::IInspectable ParseTranslationValue(
+    std::wstring_view value,
+    bool isXamlValue) {
+    value = TrimStringView(value);
+    if (isXamlValue && value.empty()) {
+        return DependencyProperty::UnsetValue();
+    }
+
+    auto parts = SplitStringView(value, L",");
+    if (parts.size() != 3) {
+        throw std::runtime_error("Translation: Expected three values");
+    }
+
+    return winrt::box_value(winrt::Windows::Foundation::Numerics::float3{
+        ParseFloatInvariant(parts[0]), ParseFloatInvariant(parts[1]),
+        ParseFloatInvariant(parts[2])});
 }
 
 std::optional<PropertyOverrideValue> ParseNonXamlPropertyOverrideValue(
@@ -16614,8 +17079,33 @@ const ResolvedRules& GetResolvedPropertyOverrides(
     try {
         const auto& unresolved =
             std::get<UnresolvedRules>(*propertyOverridesMaybeUnresolved);
-        const auto& valueRules = unresolved.valueRules;
         const auto& captureRules = unresolved.captureRules;
+
+        // Translation rules don't go through XAML, and are added to the result
+        // once the other rules have resolved.
+        std::vector<ValueRule> valueRules;
+        std::unordered_map<std::wstring, PropertyOverrideValue>
+            translationValues;
+        bool hasDynamicTranslation = false;
+        for (const auto& rule : unresolved.valueRules) {
+            if (rule.propertyName != kTranslationPropertyName) {
+                valueRules.push_back(rule);
+                continue;
+            }
+
+            if (!TranslationProperty()) {
+                throw std::runtime_error("Translation: Not available");
+            }
+
+            if (rule.isDynamic()) {
+                translationValues[rule.visualState] = DynamicStyleTemplate{
+                    rule.propertyName, rule.value, rule.isXamlValue};
+                hasDynamicTranslation = true;
+            } else {
+                translationValues[rule.visualState] =
+                    ParseTranslationValue(rule.value, rule.isXamlValue);
+            }
+        }
 
         if (!valueRules.empty() || !captureRules.empty()) {
             // Build a single XAML <Style> with one <Setter> per rule. Setters
@@ -16707,6 +17197,12 @@ const ResolvedRules& GetResolvedPropertyOverrides(
                                           valueRules, valueRuleSetterXamls);
         }
 
+        if (!translationValues.empty()) {
+            resolved.propertyOverrides[TranslationProperty()] =
+                std::move(translationValues);
+            resolved.hasDynamicValues |= hasDynamicTranslation;
+        }
+
         Wh_Log(L"%.*s: %zu override styles, %zu captures",
                static_cast<int>(type.length()), type.data(),
                resolved.propertyOverrides.size(), resolved.captures.size());
@@ -16731,6 +17227,16 @@ std::optional<PropertyOverrideValue> ResolveExpandedSinglePropertyValue(
     std::wstring_view propertyName,
     std::wstring_view expandedValue,
     bool isXamlValue) {
+    if (propertyName == kTranslationPropertyName) {
+        try {
+            return PropertyOverrideValue{
+                ParseTranslationValue(expandedValue, isXamlValue)};
+        } catch (std::exception const& ex) {
+            Wh_Log(L"Error: %S", ex.what());
+            return std::nullopt;
+        }
+    }
+
     if (isXamlValue) {
         if (auto blur = ParseNonXamlPropertyOverrideValue(expandedValue)) {
             return *blur;
@@ -18115,7 +18621,8 @@ bool SameLocalValue(winrt::Windows::Foundation::IInspectable const& a,
             Thickness, CornerRadius, GridLength,
             winrt::Windows::Foundation::Point, winrt::Windows::Foundation::Size,
             winrt::Windows::Foundation::Rect, winrt::Windows::UI::Color,
-            winrt::Windows::UI::Text::FontWeight>(a, b)) {
+            winrt::Windows::UI::Text::FontWeight,
+            winrt::Windows::Foundation::Numerics::float3>(a, b)) {
         return *same;
     }
 
@@ -18220,11 +18727,45 @@ bool IsTemplateBoundToOtherName(FrameworkElement const& element,
     return false;
 }
 
-// A TemplateBinding can't be set again, so a binding to the templated parent's
-// property of the same name stands in for one. It's kept only if it gives back
-// the value the property had, which also rules out most bindings to a property
-// of another name that IsTemplateBoundToOtherName doesn't know of.
-bool BindToTemplatedParent(
+// The binding IsTemplateBoundToSameName reads the templated parent's property
+// through is set on this stand-in, which leaves the element's own properties
+// alone. Registered on first use and never released, like the Translation
+// stand-in. Null if registering failed.
+DependencyProperty TemplatedParentValueProperty() {
+    static void* const abi = []() -> void* {
+        try {
+            return winrt::detach_abi(DependencyProperty::RegisterAttached(
+                L"WindhawkStylerTemplatedParentValue",
+                winrt::xaml_typename<
+                    winrt::Windows::Foundation::IInspectable>(),
+                winrt::xaml_typename<FrameworkElement>(),
+                PropertyMetadata(nullptr)));
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+            return nullptr;
+        }
+    }();
+
+    DependencyProperty property{nullptr};
+    winrt::copy_from_abi(property, abi);
+    return property;
+}
+
+Data::Binding TemplatedParentBinding(std::wstring const& name) {
+    Data::RelativeSource relativeSource;
+    relativeSource.Mode(Data::RelativeSourceMode::TemplatedParent);
+    Data::Binding binding;
+    binding.RelativeSource(relativeSource);
+    binding.Path(PropertyPath(name));
+    return binding;
+}
+
+// Whether a TemplateBinding which gives the property `value` binds it to the
+// templated parent's property of the same name, which a binding can stand in
+// for when the property is restored. Checked while `value` is current, since
+// the templated parent's property can change before then, such as when the
+// templated parent's own style is restored first.
+bool IsTemplateBoundToSameName(
     FrameworkElement const& element,
     DependencyProperty const& property,
     winrt::Windows::Foundation::IInspectable const& value) {
@@ -18233,25 +18774,43 @@ bool BindToTemplatedParent(
         return false;
     }
 
+    auto templatedParentValueProperty = TemplatedParentValueProperty();
+    if (!templatedParentValueProperty) {
+        return false;
+    }
+
     try {
-        Data::RelativeSource relativeSource;
-        relativeSource.Mode(Data::RelativeSourceMode::TemplatedParent);
-        Data::Binding binding;
-        binding.RelativeSource(relativeSource);
-        binding.Path(PropertyPath(name));
-        element.SetBinding(property, binding);
-        if (SameLocalValue(element.GetAnimationBaseValue(property), value,
+        element.SetBinding(templatedParentValueProperty,
+                           TemplatedParentBinding(name));
+        auto templatedParentValue =
+            element.GetValue(templatedParentValueProperty);
+        element.ClearValue(templatedParentValueProperty);
+        if (SameLocalValue(templatedParentValue, value,
                            /*unknownBoxedValuesSame=*/false)) {
-            Wh_Log(L"Bound %s to the templated parent", name.c_str());
             return true;
         }
     } catch (winrt::hresult_error const& ex) {
         Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
     }
 
-    Wh_Log(L"Binding %s to the templated parent didn't give back its value",
+    Wh_Log(L"%s isn't bound to the templated parent's property of that name",
            name.c_str());
     return false;
+}
+
+// A TemplateBinding can't be set again, so a binding to the templated parent's
+// property of the same name stands in for one.
+bool BindToTemplatedParent(FrameworkElement const& element,
+                           DependencyProperty const& property) {
+    auto name = GetPropertyName(property);
+    try {
+        element.SetBinding(property, TemplatedParentBinding(name));
+        Wh_Log(L"Bound %s to the templated parent", name.c_str());
+        return true;
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return false;
+    }
 }
 
 // Puts back the value the property had before the style. The target's image
@@ -18263,22 +18822,27 @@ void RestoreOriginalValue(DependencyObject elementDo,
     UntrackImageTarget(elementDo, property);
 
     auto element = elementDo.try_as<FrameworkElement>();
+    bool restored = false;
     if (element && originalValue.binding) {
         try {
             element.SetBinding(property, originalValue.binding);
-            return;
+            restored = true;
         } catch (winrt::hresult_error const& ex) {
             Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
         }
     }
 
-    if (element && originalValue.templateBound &&
-        BindToTemplatedParent(element, property, originalValue.value)) {
-        return;
+    if (!restored && element && originalValue.templateBound) {
+        restored = BindToTemplatedParent(element, property);
     }
 
-    SetOrClearValue(elementDo, property, originalValue.value,
-                    /*initialApply=*/false, /*styleValue=*/false);
+    if (!restored) {
+        SetOrClearValue(elementDo, property, originalValue.value,
+                        /*initialApply=*/false, /*styleValue=*/false);
+    }
+
+    // After the value, since an active storyboard is begun again with them.
+    PutBackWithheldAnimations(elementDo, property, nullptr);
 }
 
 // Before animating a property of a brush or a transform, such as Fill.Color in
@@ -19271,6 +19835,227 @@ void RestoreCustomizationsForVisualStateGroup(
     }
 }
 
+void* ObjectIdentity(winrt::Windows::Foundation::IUnknown const& object) {
+    return winrt::get_abi(object.as<winrt::Windows::Foundation::IUnknown>());
+}
+
+// An element whose styles were removed, with the names of the properties which
+// were restored.
+struct RestoredElement {
+    FrameworkElement element;
+    std::unordered_set<std::wstring> propertyNames;
+};
+
+// The element which has a control's visual state groups: the root of its
+// template, or of a user control's content.
+FrameworkElement VisualStatesRoot(Controls::Control const& control) {
+    if (Media::VisualTreeHelper::GetChildrenCount(control) == 0) {
+        return nullptr;
+    }
+
+    return Media::VisualTreeHelper::GetChild(control, 0)
+        .try_as<FrameworkElement>();
+}
+
+// The storyboards of the current states which animate any of `restored`. A
+// storyboard names its targets in the namescope of the element which has the
+// visual state groups, which is the element itself or one of its ancestors,
+// such as its template's root. A restored control's own template is included as
+// a whole, since its elements take the control's values through
+// TemplateBindings.
+std::vector<Media::Animation::Storyboard> StoryboardsAnimatingElements(
+    std::vector<RestoredElement> const& restored) {
+    std::unordered_set<void*> targets;
+    for (const auto& [element, propertyNames] : restored) {
+        targets.insert(ObjectIdentity(element));
+    }
+
+    std::vector<Media::Animation::Storyboard> storyboards;
+    auto addCurrentStoryboards = [&](FrameworkElement const& owner,
+                                     bool animatingTargetsOnly) {
+        for (const auto& group :
+             VisualStateManager::GetVisualStateGroups(owner)) {
+            auto currentState = group.CurrentState();
+            auto storyboard =
+                currentState ? currentState.Storyboard() : nullptr;
+            if (!storyboard) {
+                continue;
+            }
+
+            if (!animatingTargetsOnly) {
+                storyboards.push_back(storyboard);
+                continue;
+            }
+
+            for (const auto& timeline : storyboard.Children()) {
+                auto targetName =
+                    Media::Animation::Storyboard::GetTargetName(timeline);
+                if (targetName.empty()) {
+                    continue;
+                }
+
+                auto target = owner.FindName(targetName);
+                if (target && targets.contains(ObjectIdentity(target))) {
+                    storyboards.push_back(storyboard);
+                    break;
+                }
+            }
+        }
+    };
+
+    std::unordered_set<void*> visited;
+    for (const auto& [element, propertyNames] : restored) {
+        try {
+            if (auto control = element.try_as<Controls::Control>()) {
+                if (auto root = VisualStatesRoot(control)) {
+                    addCurrentStoryboards(root, /*animatingTargetsOnly=*/false);
+                }
+            }
+
+            // An element visited before had its ancestors visited along with
+            // it.
+            for (DependencyObject node = element;
+                 node && visited.insert(ObjectIdentity(node)).second;
+                 node = Media::VisualTreeHelper::GetParent(node)) {
+                if (auto owner = node.try_as<FrameworkElement>()) {
+                    addCurrentStoryboards(owner, /*animatingTargetsOnly=*/true);
+                }
+            }
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+
+    return storyboards;
+}
+
+// Whether one of the state's setters sets a property of one of `names`. A
+// setter's path names the property, possibly with its owner type, such as
+// "(Grid.Row)".
+bool StateSetsAnyOf(VisualState const& state,
+                    std::unordered_set<std::wstring> const& names) {
+    for (const auto& setterBase : state.Setters()) {
+        auto setter = setterBase.try_as<Setter>();
+        auto target = setter ? setter.Target() : nullptr;
+        auto path = target ? target.Path() : nullptr;
+        if (!path) {
+            continue;
+        }
+
+        std::wstring name(path.Path());
+        std::erase_if(name, [](wchar_t c) { return c == L'(' || c == L')'; });
+        name.erase(0, name.rfind(L'.') + 1);
+        if (names.contains(name)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Takes `control` through another state of each of its visual state groups
+// whose current state sets a property of one of `names`, and back. A state
+// which neither sets nor animates anything is preferred for the detour.
+void ReenterVisualStatesSettingAnyOf(
+    Controls::Control const& control,
+    std::unordered_set<std::wstring> const& names) {
+    auto root = VisualStatesRoot(control);
+    if (!root) {
+        return;
+    }
+
+    for (const auto& group : VisualStateManager::GetVisualStateGroups(root)) {
+        auto currentState = group.CurrentState();
+        if (!currentState || !StateSetsAnyOf(currentState, names)) {
+            continue;
+        }
+
+        VisualState otherState{nullptr};
+        for (const auto& state : group.States()) {
+            if (state == currentState) {
+                continue;
+            }
+
+            auto storyboard = state.Storyboard();
+            if (state.Setters().Size() == 0 &&
+                (!storyboard || storyboard.Children().Size() == 0)) {
+                otherState = state;
+                break;
+            }
+
+            if (!otherState) {
+                otherState = state;
+            }
+        }
+
+        if (!otherState) {
+            continue;
+        }
+
+        auto currentStateName = currentState.Name();
+        Wh_Log(L"Re-entering visual state %s", currentStateName.c_str());
+        if (VisualStateManager::GoToState(control, otherState.Name(), false)) {
+            VisualStateManager::GoToState(control, currentStateName, false);
+        }
+    }
+}
+
+// Setting a property replaces the value which a visual state's animation or
+// setter holds, which the state applies again only when it's entered anew.
+// Storyboards which animate a restored element are restarted. A setter's target
+// can't be read, so the setters are applied again by taking a control through
+// another state and back when its current state sets a property of a name
+// which was restored on the control or on an element of its template.
+void ReapplyVisualStates(std::vector<RestoredElement> const& restored) {
+    std::vector<std::pair<Controls::Control, std::unordered_set<std::wstring>>>
+        controls;
+    std::unordered_map<void*, size_t> controlIndexes;
+    auto addControl = [&](Controls::Control const& control,
+                          std::unordered_set<std::wstring> const& names) {
+        auto [it, inserted] = controlIndexes.try_emplace(
+            ObjectIdentity(control), controls.size());
+        if (inserted) {
+            controls.push_back({control, {}});
+        }
+        controls[it->second].second.insert(names.begin(), names.end());
+    };
+
+    for (const auto& [element, propertyNames] : restored) {
+        try {
+            if (auto control = element.try_as<Controls::Control>()) {
+                addControl(control, propertyNames);
+            }
+
+            for (auto parent = Media::VisualTreeHelper::GetParent(element);
+                 parent; parent = Media::VisualTreeHelper::GetParent(parent)) {
+                if (auto control = parent.try_as<Controls::Control>()) {
+                    addControl(control, propertyNames);
+                    break;
+                }
+            }
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+
+    for (const auto& [control, names] : controls) {
+        try {
+            ReenterVisualStatesSettingAnyOf(control, names);
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+
+    for (const auto& storyboard : StoryboardsAnimatingElements(restored)) {
+        try {
+            storyboard.Stop();
+            storyboard.Begin();
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+}
+
 // Quantize a size to the nearest 0.5px so signatures and comparisons aren't
 // thrown off by sub-pixel jitter.
 long long QuantizeLayoutSize(double value) {
@@ -19321,11 +20106,18 @@ FrameworkElement SystemTrayItemInTaskbarFrame(
     }
 }
 
-// The element that draws the background of the taskbar frame: the content of
-// the root grid's BackgroundControl, which a style can move or resize apart
-// from the frame.
-FrameworkElement FindTaskbarFrameBackground(
-    FrameworkElement const& taskbarFrame) {
+struct TaskbarFrameParts {
+    // The root grid's BackgroundControl, which draws the frame's background.
+    FrameworkElement background{nullptr};
+    // The background's content, which a style can move or resize apart from
+    // the frame.
+    FrameworkElement backgroundContent{nullptr};
+    // The repeater that holds the frame's items.
+    FrameworkElement repeater{nullptr};
+};
+
+TaskbarFrameParts FindTaskbarFrameParts(FrameworkElement const& taskbarFrame) {
+    TaskbarFrameParts parts;
     try {
         int count = Media::VisualTreeHelper::GetChildrenCount(taskbarFrame);
         for (int i = 0; i < count; i++) {
@@ -19335,34 +20127,220 @@ FrameworkElement FindTaskbarFrameBackground(
             for (int j = 0; j < rootGridCount; j++) {
                 auto child = Media::VisualTreeHelper::GetChild(rootGrid, j)
                                  .try_as<FrameworkElement>();
-                if (!child ||
-                    winrt::get_class_name(child) !=
+                if (!child) {
+                    continue;
+                }
+
+                if (child.try_as<muxc::ItemsRepeater>()) {
+                    parts.repeater = child;
+                    continue;
+                }
+
+                if (winrt::get_class_name(child) !=
                         L"Taskbar.TaskbarBackground" ||
                     child.Name() != L"BackgroundControl") {
                     continue;
                 }
 
+                parts.background = child;
+                parts.backgroundContent = child;
                 if (Media::VisualTreeHelper::GetChildrenCount(child) > 0) {
-                    if (auto content = Media::VisualTreeHelper::GetChild(child, 0)
-                                           .try_as<FrameworkElement>()) {
-                        return content;
+                    if (auto content =
+                            Media::VisualTreeHelper::GetChild(child, 0)
+                                .try_as<FrameworkElement>()) {
+                        parts.backgroundContent = content;
                     }
                 }
-
-                return child;
             }
         }
     } catch (winrt::hresult_error const& ex) {
         Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return {};
     }
 
-    return nullptr;
+    return parts;
+}
+
+// Brushes other than solid color and gradient brushes, such as acrylic, count
+// as painting.
+bool BrushPaints(Media::Brush const& brush) {
+    if (!brush || brush.Opacity() == 0) {
+        return false;
+    }
+
+    if (auto solid = brush.try_as<Media::SolidColorBrush>()) {
+        return solid.Color().A != 0;
+    }
+
+    if (auto gradient = brush.try_as<Media::GradientBrush>()) {
+        for (auto const& stop : gradient.GradientStops()) {
+            if (stop.Color().A != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return true;
+}
+
+// Whether the element paints anything apart from its children. A control
+// paints through its template, and elements that aren't a panel, border,
+// content presenter, control, shape or items repeater count as painting.
+bool ElementPaintsItself(UIElement const& element) {
+    if (auto shape = element.try_as<Shapes::Shape>()) {
+        return BrushPaints(shape.Fill()) ||
+               (shape.StrokeThickness() > 0 && BrushPaints(shape.Stroke()));
+    }
+
+    if (auto panel = element.try_as<Controls::Panel>()) {
+        Media::Brush borderBrush{nullptr};
+        if (auto grid = element.try_as<Controls::Grid>()) {
+            borderBrush = grid.BorderBrush();
+        } else if (auto stackPanel = element.try_as<Controls::StackPanel>()) {
+            borderBrush = stackPanel.BorderBrush();
+        } else if (auto relativePanel =
+                       element.try_as<Controls::RelativePanel>()) {
+            borderBrush = relativePanel.BorderBrush();
+        }
+        return BrushPaints(panel.Background()) || BrushPaints(borderBrush);
+    }
+
+    if (auto border = element.try_as<Controls::Border>()) {
+        return BrushPaints(border.Background()) ||
+               BrushPaints(border.BorderBrush());
+    }
+
+    if (auto presenter = element.try_as<Controls::ContentPresenter>()) {
+        return BrushPaints(presenter.Background()) ||
+               BrushPaints(presenter.BorderBrush());
+    }
+
+    if (auto repeater = element.try_as<muxc::ItemsRepeater>()) {
+        return BrushPaints(repeater.Background());
+    }
+
+    return !element.try_as<Controls::Control>();
+}
+
+bool ElementTreePaints(UIElement const& element) {
+    if (element.Visibility() != Visibility::Visible || element.Opacity() == 0) {
+        return false;
+    }
+
+    if (ElementPaintsItself(element)) {
+        return true;
+    }
+
+    int count = Media::VisualTreeHelper::GetChildrenCount(element);
+    for (int i = 0; i < count; i++) {
+        auto child =
+            Media::VisualTreeHelper::GetChild(element, i).try_as<UIElement>();
+        if (child && ElementTreePaints(child)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Whether any ancestor of the element, up to and including `root`, paints
+// anything apart from its children.
+bool AncestorsPaint(UIElement const& element, UIElement const& root) {
+    auto ancestor =
+        Media::VisualTreeHelper::GetParent(element).try_as<UIElement>();
+    while (ancestor) {
+        if (ElementPaintsItself(ancestor)) {
+            return true;
+        }
+
+        if (ancestor == root) {
+            break;
+        }
+
+        ancestor =
+            Media::VisualTreeHelper::GetParent(ancestor).try_as<UIElement>();
+    }
+
+    return false;
+}
+
+// Whether something other than an animation can move the element away from its
+// layout offset in its parent: a transform of its own, or mirroring.
+bool HasOwnTransform(UIElement const& element, UIElement const& parent) {
+    using winrt::Windows::Foundation::Numerics::float3;
+    using winrt::Windows::Foundation::Numerics::float4x4;
+
+    try {
+        if (auto renderTransform = element.RenderTransform()) {
+            auto origin = renderTransform.TransformPoint({0, 0});
+            auto unitX = renderTransform.TransformPoint({1, 0});
+            auto unitY = renderTransform.TransformPoint({0, 1});
+            if (origin.X != 0 || origin.Y != 0 || unitX.X != 1 ||
+                unitX.Y != 0 || unitY.X != 0 || unitY.Y != 1) {
+                return true;
+            }
+        }
+
+        if (element.Projection() || element.Transform3D() ||
+            element.Translation() != float3::zero() ||
+            element.Scale() != float3::one() || element.Rotation() != 0 ||
+            element.TransformMatrix() != float4x4::identity()) {
+            return true;
+        }
+
+        auto elementFe = element.try_as<FrameworkElement>();
+        auto parentFe = parent.try_as<FrameworkElement>();
+        return elementFe && parentFe &&
+               elementFe.FlowDirection() != parentFe.FlowDirection();
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return true;
+    }
+}
+
+// The offset that animations outside of layout add to an element's position
+// relative to an ancestor: per element of the chain, where TransformToVisual
+// places it minus its layout offset. Elements with their own transform are
+// skipped, since for them that difference includes the transform.
+winrt::Windows::Foundation::Point AnimatedOffsetInAncestor(
+    UIElement element,
+    UIElement const& ancestor) {
+    float x = 0;
+    float y = 0;
+    try {
+        while (element && element != ancestor) {
+            auto parent = Media::VisualTreeHelper::GetParent(element)
+                              .try_as<UIElement>();
+            if (!parent) {
+                break;
+            }
+
+            if (!HasOwnTransform(element, parent)) {
+                auto layoutOffset = element.ActualOffset();
+                auto parentToAncestor = parent.TransformToVisual(ancestor);
+                auto actual = parentToAncestor.TransformPoint(
+                    element.TransformToVisual(parent).TransformPoint({0, 0}));
+                auto atRest = parentToAncestor.TransformPoint(
+                    {layoutOffset.x, layoutOffset.y});
+                x += actual.X - atRest.X;
+                y += actual.Y - atRest.Y;
+            }
+
+            element = std::move(parent);
+        }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return {0, 0};
+    }
+
+    return {x, y};
 }
 
 // Click-through taskbar: clip the top-level taskbar window to the TaskbarFrame
 // and SystemTrayFrame rects so the empty areas become both invisible and
-// click-through. When the tray is an item inside the frame, the frame's
-// background and items take the place of the frame's rect, see below.
+// click-through. The frame's background and items can take the place of the
+// frame's rect, see below.
 void UpdateClickThroughRegion(ClickThroughTaskbarState& state) {
     auto taskbarFrame = state.taskbarFrame.get();
     if (!taskbarFrame) {
@@ -19419,7 +20397,9 @@ void UpdateClickThroughRegion(ClickThroughTaskbarState& state) {
         return;
     }
 
-    // Bounds of a frame relative to the island root, in DIPs.
+    // Bounds of a frame relative to the island root, in DIPs, where the frame
+    // rests. The region can be applied mid-animation, e.g. Explorer resets it
+    // as the auto-hide slide starts, and no layout pass follows the animation.
     auto frameRect = [&content](FrameworkElement const& frame)
         -> std::optional<winrt::Windows::Foundation::Rect> {
         if (!frame) {
@@ -19431,6 +20411,9 @@ void UpdateClickThroughRegion(ClickThroughTaskbarState& state) {
         if (rect.Width <= 0 || rect.Height <= 0) {
             return std::nullopt;
         }
+        auto animatedOffset = AnimatedOffsetInAncestor(frame, content);
+        rect.X -= animatedOffset.X;
+        rect.Y -= animatedOffset.Y;
         return rect;
     };
 
@@ -19445,27 +20428,36 @@ void UpdateClickThroughRegion(ClickThroughTaskbarState& state) {
     auto systemTrayFrame = state.systemTrayFrame.get();
     auto systemTrayFrameRect = frameRect(systemTrayFrame);
 
-    // With the tray inside the frame, the frame stays at the left edge and a
-    // style moves a dock by its background and items, so those make up the
-    // region. The tray item is left out, since the tray can be moved away from
-    // it, and the tray's own rect is added below.
+    // If nothing but the items paints the frame, as with a style that makes a
+    // full-width background transparent, the items make up the region in place
+    // of the frame's rect. Otherwise, where the tray is inside the frame, the
+    // frame stays at the left edge and a style moves a dock by its background
+    // and items, so those make up the region. The tray item is left out, since
+    // the tray can be moved away from it, and the tray's own rect is added
+    // below.
     std::vector<winrt::Windows::Foundation::Rect> contentRects;
     FrameworkElement systemTrayItem{nullptr};
     if (systemTrayFrame) {
         systemTrayItem =
             SystemTrayItemInTaskbarFrame(systemTrayFrame, taskbarFrame);
     }
-    if (systemTrayItem) {
-        try {
-            if (auto rect =
-                    frameRect(FindTaskbarFrameBackground(taskbarFrame))) {
-                contentRects.push_back(*rect);
+    try {
+        auto parts = FindTaskbarFrameParts(taskbarFrame);
+        bool framePaints = !parts.background || !parts.repeater ||
+                           ElementTreePaints(parts.background) ||
+                           ElementPaintsItself(parts.repeater) ||
+                           AncestorsPaint(parts.background, content);
+        if (parts.repeater && (systemTrayItem || !framePaints)) {
+            if (framePaints) {
+                if (auto rect = frameRect(parts.backgroundContent)) {
+                    contentRects.push_back(*rect);
+                }
             }
 
-            auto repeater = Media::VisualTreeHelper::GetParent(systemTrayItem);
-            int count = Media::VisualTreeHelper::GetChildrenCount(repeater);
+            int count =
+                Media::VisualTreeHelper::GetChildrenCount(parts.repeater);
             for (int i = 0; i < count; i++) {
-                auto item = Media::VisualTreeHelper::GetChild(repeater, i)
+                auto item = Media::VisualTreeHelper::GetChild(parts.repeater, i)
                                 .try_as<FrameworkElement>();
                 if (!item || item == systemTrayItem ||
                     item.Visibility() != Visibility::Visible) {
@@ -19476,10 +20468,10 @@ void UpdateClickThroughRegion(ClickThroughTaskbarState& state) {
                     contentRects.push_back(*rect);
                 }
             }
-        } catch (winrt::hresult_error const& ex) {
-            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
-            contentRects.clear();
         }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        contentRects.clear();
     }
 
     // LayoutUpdated is frequent; only re-apply when the result actually
@@ -19681,6 +20673,49 @@ void EnsureClickThroughSubclass(ClickThroughTaskbarState& state) {
     if (WindhawkUtils::SetWindowSubclassFromAnyThread(
             topLevelWnd, ClickThroughTaskbarSubclassProc, 0)) {
         g_clickThroughSubclassedWindows.insert(topLevelWnd);
+    }
+}
+
+thread_local winrt::Windows::System::DispatcherQueueTimer
+    g_clickThroughUpdateTimer{nullptr};
+thread_local winrt::Windows::System::DispatcherQueueTimer::Tick_revoker
+    g_clickThroughUpdateTimerTickRevoker;
+
+// Update the regions from the dispatcher, after the styles being applied are
+// in place. A style can change what paints, and with it the region, without a
+// layout pass.
+void ScheduleClickThroughUpdate() {
+    if (g_clickThroughTaskbarState.empty()) {
+        return;
+    }
+
+    try {
+        if (!g_clickThroughUpdateTimer) {
+            auto dispatcherQueue =
+                winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+            if (!dispatcherQueue) {
+                return;
+            }
+
+            g_clickThroughUpdateTimer = dispatcherQueue.CreateTimer();
+            g_clickThroughUpdateTimer.IsRepeating(false);
+            g_clickThroughUpdateTimer.Interval(std::chrono::milliseconds{0});
+            g_clickThroughUpdateTimerTickRevoker =
+                g_clickThroughUpdateTimer.Tick(
+                    winrt::auto_revoke,
+                    [](winrt::Windows::System::DispatcherQueueTimer const&,
+                       winrt::Windows::Foundation::IInspectable const&) {
+                        for (auto& entry : g_clickThroughTaskbarState) {
+                            UpdateClickThroughRegion(entry);
+                        }
+                    });
+        }
+
+        if (!g_clickThroughUpdateTimer.IsRunning()) {
+            g_clickThroughUpdateTimer.Start();
+        }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
     }
 }
 
@@ -20309,9 +21344,147 @@ void MarkIfInRecyclePool(ElementId elementId, FrameworkElement element) {
 void MergeResourceVariables();
 void EnsureResourceVariablesMerged();
 
+// The elements whose styles wait for their first measure, see
+// WaitForMeasureToApplyCustomizations. A one-shot timer applies the styles of
+// those still waiting from the dispatcher, for an element which isn't measured,
+// such as a collapsed one.
+thread_local std::vector<ElementId> g_elementsWaitingForMeasure;
+thread_local winrt::Windows::System::DispatcherQueueTimer g_waitForMeasureTimer{
+    nullptr};
+thread_local winrt::Windows::System::DispatcherQueueTimer::Tick_revoker
+    g_waitForMeasureTimerTickRevoker;
+
+void ApplyCustomizationsAfterWait(ElementId elementId) {
+    auto it = g_elementsCustomizationState.find(elementId);
+    if (it == g_elementsCustomizationState.end() ||
+        !it->second.loadingRevoker) {
+        return;
+    }
+
+    auto element = it->second.element;
+    auto fallbackClassName = std::move(it->second.waitingFallbackClassName);
+    it->second.loadingRevoker.revoke();
+    it->second.parentLoadingRevoker.revoke();
+
+    try {
+        ApplyCustomizations(
+            elementId, element,
+            fallbackClassName.empty() ? nullptr : fallbackClassName.c_str(),
+            /*waitForMeasure=*/false);
+    } catch (...) {
+        Wh_Log(L"Error %08X", winrt::to_hresult());
+    }
+}
+
+void DrainElementsWaitingForMeasure() {
+    auto waiting = std::move(g_elementsWaitingForMeasure);
+    g_elementsWaitingForMeasure.clear();
+
+    for (ElementId elementId : waiting) {
+        ApplyCustomizationsAfterWait(elementId);
+    }
+}
+
+bool IsLaidOut(FrameworkElement const& element) {
+    return Controls::Primitives::LayoutInformation::GetLayoutSlot(element) !=
+           winrt::Windows::Foundation::Rect{};
+}
+
+// XAML attaches the TemplateBindings of a template it applies in the live tree
+// only after reporting the template's elements, and skips a property which has
+// a local value by then. Such a template is applied when the control is first
+// measured, so the styles of an element which hasn't been laid out yet, and
+// whose parent is new as well or is a control, wait for the element's first
+// measure, which comes after the bindings attach and before the element is
+// rendered. Returns false if the styles are to be applied now.
+bool WaitForMeasureToApplyCustomizations(
+    ElementId elementId,
+    FrameworkElement const& element,
+    PCWSTR fallbackClassName,
+    ElementCustomizationState& elementCustomizationState) {
+    if (IsLaidOut(element)) {
+        return false;
+    }
+
+    auto parent =
+        Media::VisualTreeHelper::GetParent(element).try_as<FrameworkElement>();
+    if (!parent) {
+        return false;
+    }
+
+    bool newParent = !IsLaidOut(parent);
+    if (!newParent && !parent.try_as<Controls::Control>()) {
+        return false;
+    }
+
+    try {
+        if (!g_waitForMeasureTimer) {
+            auto dispatcherQueue =
+                winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+            if (!dispatcherQueue) {
+                return false;
+            }
+
+            g_waitForMeasureTimer = dispatcherQueue.CreateTimer();
+            g_waitForMeasureTimer.IsRepeating(false);
+            g_waitForMeasureTimerTickRevoker = g_waitForMeasureTimer.Tick(
+                winrt::auto_revoke,
+                [](winrt::Windows::System::DispatcherQueueTimer const&,
+                   winrt::Windows::Foundation::IInspectable const&) {
+                    DrainElementsWaitingForMeasure();
+                });
+        }
+
+        if (g_elementsWaitingForMeasure.empty()) {
+            g_waitForMeasureTimer.Interval(std::chrono::milliseconds{0});
+            g_waitForMeasureTimer.Start();
+        }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        return false;
+    }
+
+    // XAML raises Loading as an element's first measure begins, after its
+    // visibility is checked and while its parent lays out its children, so a
+    // style which changes those is only in time if applied as the parent's
+    // measure begins. A new parent which is already being measured, such as a
+    // panel creating its items, doesn't raise it again.
+    auto onLoading = [elementId](
+                         FrameworkElement const&,
+                         winrt::Windows::Foundation::IInspectable const&) {
+        ApplyCustomizationsAfterWait(elementId);
+    };
+    elementCustomizationState.loadingRevoker =
+        element.Loading(winrt::auto_revoke, onLoading);
+    if (newParent) {
+        elementCustomizationState.parentLoadingRevoker =
+            parent.Loading(winrt::auto_revoke, onLoading);
+    }
+    elementCustomizationState.waitingFallbackClassName =
+        fallbackClassName ? fallbackClassName : L"";
+    g_elementsWaitingForMeasure.push_back(elementId);
+    return true;
+}
+
+void StopWaitingForMeasure() {
+    ResetThreadLocal(g_elementsWaitingForMeasure);
+
+    if (g_waitForMeasureTimer) {
+        try {
+            g_waitForMeasureTimer.Stop();
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+
+    g_waitForMeasureTimerTickRevoker.revoke();
+    g_waitForMeasureTimer = nullptr;
+}
+
 void ApplyCustomizations(ElementId elementId,
                          FrameworkElement element,
-                         PCWSTR fallbackClassName) {
+                         PCWSTR fallbackClassName,
+                         bool waitForMeasure) {
     // The app's resources can be reset during initialization, even after the
     // first element is added, so the resource variables are merged on the
     // first element add and verified on subsequent ones.
@@ -20326,6 +21499,7 @@ void ApplyCustomizations(ElementId elementId,
     // configured.
     if (g_settings.clickThroughTaskbar) {
         HandleClickThroughElement(element);
+        ScheduleClickThroughUpdate();
     }
 
     // Before the early return below: a repeater rarely has styles of its own,
@@ -20365,6 +21539,15 @@ void ApplyCustomizations(ElementId elementId,
     elementCustomizationState.element = element;
     elementCustomizationState.styleVariableState = state->shared_from_this();
     elementCustomizationState.perVisualStateGroup.clear();
+    elementCustomizationState.loadingRevoker.revoke();
+    elementCustomizationState.parentLoadingRevoker.revoke();
+
+    if (waitForMeasure &&
+        WaitForMeasureToApplyCustomizations(
+            elementId, element, fallbackClassName, elementCustomizationState)) {
+        Wh_Log(L"Waiting for the element's first measure");
+        return;
+    }
 
     // Elements that neither capture nor consume a variable pay nothing. The
     // rest get their spine now that the element has been matched; if it isn't
@@ -20433,11 +21616,6 @@ constexpr ULONGLONG kDiagnosticsReleaseDelay = 200;
 // no removal is reported for a handle whose runtime object is gone. Such an
 // element stays held, and its own removal releases it.
 //
-// Which leaves a styled element of a tree discarded whole held for good, and
-// with it everything below it, since a parent holds its children. Rules that
-// match the taskbar match almost nothing of such a tree, so what this retains
-// is small, but a rule written against a bare type would retain much more.
-//
 // Virtualization bookkeeping doesn't count, being weak and torn down once the
 // element is gone. A repeater has to be let go of in any case: it holds its
 // items source, and the taskbar only rebuilds a group's thumbnails, the one way
@@ -20466,6 +21644,18 @@ bool ElementHasState(ElementId elementId) {
     return false;
 }
 
+// An element's diagnostics object belongs to its parent's, so releasing an
+// ancestor drops it too, and with it the removal report an element with state
+// waits for. Taking it again gives the element an object of its own.
+void RetakeDiagnosticsReferencesWithState(
+    VisualTreeWatcher& visualTreeWatcher) {
+    for (const auto& [elementId, elementCustomizationState] :
+         g_elementsCustomizationState) {
+        visualTreeWatcher.TakeDiagnosticsReference(
+            elementCustomizationState.element);
+    }
+}
+
 void FlushDiagnosticsReleases() {
     auto pending = std::move(g_pendingDiagnosticsRelease);
     g_pendingDiagnosticsRelease.clear();
@@ -20480,6 +21670,7 @@ void FlushDiagnosticsReleases() {
     std::sort(pending.begin(), pending.end());
     pending.erase(std::unique(pending.begin(), pending.end()), pending.end());
 
+    bool released = false;
     for (InstanceHandle handle : pending) {
         if (ElementHasState(FindElementId(handle))) {
             continue;
@@ -20489,6 +21680,11 @@ void FlushDiagnosticsReleases() {
         // other is destroyed by dropping the entry's, and is seen to be gone.
         visualTreeWatcher->ReleaseDiagnosticsReference(handle);
         ReleaseElementIdEntry(handle);
+        released = true;
+    }
+
+    if (released) {
+        RetakeDiagnosticsReferencesWithState(*visualTreeWatcher);
     }
 
     // Here rather than anywhere else on the report path: the releases above are
@@ -20583,6 +21779,80 @@ void StopDiagnosticsReleases() {
     g_diagnosticsReleaseDrainTimerTickRevoker.revoke();
     g_diagnosticsReleaseDrainTimer = nullptr;
     g_diagnosticsReleaseDrainQueued = false;
+}
+
+// The island window of each root reported on this thread. A tree which is
+// discarded whole, Task View's for example, is closed by the final release of
+// its root, so holding the root keeps the island open after its window is
+// destroyed. XAML goes on laying out that island against the dead window, and
+// fails the process when DirectManipulation rejects the window. The drain can
+// be put off for as long as reports keep coming, so the root is released when
+// its window is destroyed instead.
+thread_local std::unordered_map<HWND, InstanceHandle> g_islandRootWindows;
+
+// Runs from the window's destruction, unlike the drain: XAML's next tick, which
+// would lay out the island, waits on the same dispatcher and can come first.
+// The root is dropped last, so that the island, if nothing else holds it,
+// closes only once the elements with state in it have objects of their own to
+// report their removal.
+void ReleaseIslandRoot(InstanceHandle handle) {
+    auto visualTreeWatcher = GetVisualTreeWatcher();
+    if (!visualTreeWatcher) {
+        return;
+    }
+
+    wf::IInspectable root{nullptr};
+    if (auto it = g_elementIds.find(handle); it != g_elementIds.end()) {
+        root = std::move(it->second.element);
+    }
+
+    visualTreeWatcher->ReleaseDiagnosticsReference(handle);
+    RetakeDiagnosticsReferencesWithState(*visualTreeWatcher);
+}
+
+LRESULT CALLBACK IslandRootWindowSubclassProc(HWND hWnd,
+                                              UINT uMsg,
+                                              WPARAM wParam,
+                                              LPARAM lParam,
+                                              DWORD_PTR) {
+    if (uMsg != WM_NCDESTROY) {
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    // XAML's own handling first, before the release below can close the island
+    // under it.
+    LRESULT result = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+
+    if (auto node = g_islandRootWindows.extract(hWnd)) {
+        ReleaseIslandRoot(node.mapped());
+    }
+
+    return result;
+}
+
+void TrackIslandRootWindow(InstanceHandle handle,
+                           wf::IInspectable const& inspectable) {
+    auto native = inspectable.try_as<IDesktopWindowXamlSourceNative>();
+    if (!native) {
+        return;
+    }
+
+    HWND hWnd = nullptr;
+    if (FAILED(native->get_WindowHandle(&hWnd)) || !hWnd) {
+        Wh_Log(L"No window for island root %llu", handle);
+        return;
+    }
+
+    if (auto it = g_islandRootWindows.find(hWnd);
+        it != g_islandRootWindows.end()) {
+        it->second = handle;
+        return;
+    }
+
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(
+            hWnd, IslandRootWindowSubclassProc, 0)) {
+        g_islandRootWindows[hWnd] = handle;
+    }
 }
 
 void CleanupCustomizations(ElementId elementId) {
@@ -20739,6 +22009,29 @@ StyleConstants LoadStyleConstants(
     return result;
 }
 
+// Properties of XAML elements which a setter crashes for, when parsed or when
+// its value is set, as they aren't dependency properties. A rule's value is
+// supported only for Translation, see kTranslationPropertyName.
+bool IsNonDependencyProperty(std::wstring_view name) {
+    static constexpr std::wstring_view kNames[] = {
+        L"CenterPoint",
+        L"OpacityTransition",
+        L"Rotation",
+        L"RotationAxis",
+        L"Scale",
+        L"TransformMatrix",
+        L"Translation",
+        L"TranslationTransition",
+    };
+
+    // With the owner type, as in `UIElement.Rotation`.
+    if (auto pos = name.rfind(L'.'); pos != name.npos) {
+        name = name.substr(pos + 1);
+    }
+
+    return std::ranges::find(kNames, name) != std::end(kNames);
+}
+
 ElementMatcher ElementMatcherFromString(std::wstring_view str) {
     ElementMatcher result;
     PropertyValuesUnresolved propertyValuesUnresolved;
@@ -20817,6 +22110,11 @@ ElementMatcher ElementMatcherFromString(std::wstring_view str) {
                         "Bad target syntax, empty property name");
                 }
 
+                if (IsNonDependencyProperty(ruleKey)) {
+                    throw std::runtime_error(
+                        "Bad target syntax, unsupported property");
+                }
+
                 propertyValuesUnresolved.push_back(
                     {std::wstring(ruleKey), std::wstring(ruleVal)});
                 break;
@@ -20870,6 +22168,11 @@ std::variant<ValueRule, CaptureRule> ParseRule(std::wstring_view str) {
             throw std::runtime_error("Bad style syntax, empty name");
         }
 
+        if (IsNonDependencyProperty(trimmedPropertyName)) {
+            throw std::runtime_error(
+                "Bad style syntax, unsupported property for a capture rule");
+        }
+
         auto trimmedVarName = TrimStringView(value);
         if (trimmedVarName.empty()) {
             throw std::runtime_error(
@@ -20901,6 +22204,11 @@ std::variant<ValueRule, CaptureRule> ParseRule(std::wstring_view str) {
     result.propertyName = TrimStringView(name);
     if (result.propertyName.empty()) {
         throw std::runtime_error("Bad style syntax, empty name");
+    }
+
+    if (result.propertyName != kTranslationPropertyName &&
+        IsNonDependencyProperty(result.propertyName)) {
+        throw std::runtime_error("Bad style syntax, unsupported property");
     }
 
     return result;
@@ -21288,7 +22596,10 @@ bool ProcessResourceVariable(ResourceDictionary resources,
 }
 
 void RefreshThemeResourceEntries() {
-    if (g_resourceVariables.empty()) {
+    // The dictionary is created on the first element add, which a refresh
+    // queued before the settings changed can run ahead of. Merging reads the
+    // current values anyway.
+    if (g_resourceVariables.empty() || !g_resourceVariablesThemeDict) {
         return;
     }
 
@@ -21443,65 +22754,6 @@ void EnsureResourceVariablesMerged() {
     }
 }
 
-std::optional<bool> IsOsFeatureEnabled(UINT32 featureId) {
-    enum FEATURE_ENABLED_STATE {
-        FEATURE_ENABLED_STATE_DEFAULT = 0,
-        FEATURE_ENABLED_STATE_DISABLED = 1,
-        FEATURE_ENABLED_STATE_ENABLED = 2,
-    };
-
-#pragma pack(push, 1)
-    struct RTL_FEATURE_CONFIGURATION {
-        unsigned int featureId;
-        unsigned __int32 group : 4;
-        FEATURE_ENABLED_STATE enabledState : 2;
-        unsigned __int32 enabledStateOptions : 1;
-        unsigned __int32 unused1 : 1;
-        unsigned __int32 variant : 6;
-        unsigned __int32 variantPayloadKind : 2;
-        unsigned __int32 unused2 : 16;
-        unsigned int payload;
-    };
-#pragma pack(pop)
-
-    using RtlQueryFeatureConfiguration_t =
-        int(NTAPI*)(UINT32, int, INT64*, RTL_FEATURE_CONFIGURATION*);
-    static RtlQueryFeatureConfiguration_t pRtlQueryFeatureConfiguration = []() {
-        HMODULE hNtDll = GetModuleHandle(L"ntdll.dll");
-        return hNtDll ? (RtlQueryFeatureConfiguration_t)GetProcAddress(
-                            hNtDll, "RtlQueryFeatureConfiguration")
-                      : nullptr;
-    }();
-
-    if (!pRtlQueryFeatureConfiguration) {
-        Wh_Log(L"RtlQueryFeatureConfiguration not found");
-        return std::nullopt;
-    }
-
-    RTL_FEATURE_CONFIGURATION feature = {0};
-    INT64 changeStamp = 0;
-    HRESULT hr =
-        pRtlQueryFeatureConfiguration(featureId, 1, &changeStamp, &feature);
-    if (SUCCEEDED(hr)) {
-        Wh_Log(L"RtlQueryFeatureConfiguration result for %u: %d", featureId,
-               feature.enabledState);
-
-        switch (feature.enabledState) {
-            case FEATURE_ENABLED_STATE_DISABLED:
-                return false;
-            case FEATURE_ENABLED_STATE_ENABLED:
-                return true;
-            case FEATURE_ENABLED_STATE_DEFAULT:
-                return std::nullopt;
-        }
-    } else {
-        Wh_Log(L"RtlQueryFeatureConfiguration error for %u: %08X", featureId,
-               hr);
-    }
-
-    return std::nullopt;
-}
-
 void ProcessAllStylesFromSettings() {
     PCWSTR themeName = Wh_GetStringSetting(L"theme");
     const Theme* theme = nullptr;
@@ -21512,12 +22764,7 @@ void ProcessAllStylesFromSettings() {
     } else if (wcscmp(themeName, L"SimplyTransparent") == 0) {
         theme = &g_themeSimplyTransparent;
     } else if (wcscmp(themeName, L"Squircle") == 0) {
-        // Weather widget on the right.
-        // https://www.reddit.com/r/Windows11/comments/1dnew8x/my_weather_widget_is_on_the_right_side/
-        constexpr UINT32 kExtendedModeAEPForTaskbar = 48660958;
-        theme = IsOsFeatureEnabled(kExtendedModeAEPForTaskbar).value_or(false)
-                    ? &g_themeSquircle_variant_WeatherOnTheRight
-                    : &g_themeSquircle;
+        theme = &g_themeSquircle;
     } else if (wcscmp(themeName, L"Matter") == 0) {
         theme = &g_themeMatter;
     } else if (wcscmp(themeName, L"WinXP") == 0) {
@@ -21665,6 +22912,88 @@ void ProcessAllStylesFromSettings() {
         theme ? theme->themeResourceVariables : std::vector<PCWSTR>{});
 }
 
+// Marks the dictionary of theme resource variables kept after unloading, which
+// a later unload adds to instead of merging another one.
+constexpr WCHAR kKeptResourceVariablesMarkerKey[] =
+    L"WindhawkTaskbarStylerKeptResourceVariables";
+
+// Keeps the @Dark/@Light variables of `themeDict` which no other resource
+// defines. XAML can hold on to a value which the mod applied, or to a copy of
+// it, where restoring the styles doesn't reach, and such a value keeps its theme
+// resource references. A theme change looks them up again, and a key which
+// isn't found fails the theme change, which crashes the app.
+void KeepUnresolvableThemeResourceVariables(ResourceDictionary resources,
+                                            ResourceDictionary themeDict) {
+    auto darkDict = themeDict.ThemeDictionaries()
+                        .TryLookup(winrt::box_value(L"Dark"))
+                        .try_as<ResourceDictionary>();
+    auto lightDict = themeDict.ThemeDictionaries()
+                         .TryLookup(winrt::box_value(L"Light"))
+                         .try_as<ResourceDictionary>();
+
+    std::vector<winrt::hstring> keys;
+    std::unordered_set<std::wstring> seenKeys;
+    for (const auto& dict : {darkDict, lightDict}) {
+        if (!dict) {
+            continue;
+        }
+
+        for (const auto& entry : dict) {
+            auto key = winrt::unbox_value_or<winrt::hstring>(entry.Key(), {});
+            if (key.empty() || !seenKeys.insert(std::wstring(key)).second) {
+                continue;
+            }
+
+            if (!resources.TryLookup(entry.Key())) {
+                keys.push_back(key);
+            }
+        }
+    }
+
+    if (keys.empty()) {
+        return;
+    }
+
+    auto merged = resources.MergedDictionaries();
+    auto markerKey = winrt::box_value(kKeptResourceVariablesMarkerKey);
+    ResourceDictionary keptDict{nullptr};
+    for (const auto& dict : merged) {
+        if (dict.HasKey(markerKey)) {
+            keptDict = dict;
+            break;
+        }
+    }
+
+    if (!keptDict) {
+        keptDict = ResourceDictionary();
+        keptDict.Insert(markerKey, winrt::box_value(true));
+        keptDict.ThemeDictionaries().Insert(winrt::box_value(L"Dark"),
+                                            ResourceDictionary());
+        keptDict.ThemeDictionaries().Insert(winrt::box_value(L"Light"),
+                                            ResourceDictionary());
+        merged.Append(keptDict);
+    }
+
+    auto keptDarkDict = keptDict.ThemeDictionaries()
+                            .Lookup(winrt::box_value(L"Dark"))
+                            .as<ResourceDictionary>();
+    auto keptLightDict = keptDict.ThemeDictionaries()
+                             .Lookup(winrt::box_value(L"Light"))
+                             .as<ResourceDictionary>();
+
+    for (const auto& key : keys) {
+        auto boxedKey = winrt::box_value(key);
+        auto darkValue = darkDict ? darkDict.TryLookup(boxedKey) : nullptr;
+        auto lightValue = lightDict ? lightDict.TryLookup(boxedKey) : nullptr;
+
+        Wh_Log(L"Keeping resource variable '%s'", key.c_str());
+
+        // A key of one theme is kept for both, so that it's found in either.
+        keptDarkDict.Insert(boxedKey, darkValue ? darkValue : lightValue);
+        keptLightDict.Insert(boxedKey, lightValue ? lightValue : darkValue);
+    }
+}
+
 void UninitializeResourceVariables() {
     // Unregister color change handler.
     if (g_colorValuesChangedToken) {
@@ -21693,6 +23022,14 @@ void UninitializeResourceVariables() {
         if (merged.IndexOf(g_resourceVariablesThemeDict, index)) {
             merged.RemoveAt(index);
         }
+
+        try {
+            KeepUnresolvableThemeResourceVariables(
+                resources, g_resourceVariablesThemeDict);
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+
         g_resourceVariablesThemeDict = nullptr;
     }
     g_resourceVariablesThemeDictMerged = false;
@@ -21715,6 +23052,22 @@ void UninitializeForCurrentThread() {
             hWnd, TaskbarSurfaceSubclassProc);
     }
     ResetThreadLocal(g_taskbarSurfaceSubclassedWindows);
+
+    for (const auto& [hWnd, handle] : g_islandRootWindows) {
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(
+            hWnd, IslandRootWindowSubclassProc);
+    }
+    ResetThreadLocal(g_islandRootWindows);
+
+    if (g_clickThroughUpdateTimer) {
+        try {
+            g_clickThroughUpdateTimer.Stop();
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+    g_clickThroughUpdateTimerTickRevoker.revoke();
+    g_clickThroughUpdateTimer = nullptr;
 
     // Restore taskbars clipped for click-through, then drop tracking (revokers
     // auto-unhook LayoutUpdated).
@@ -21745,9 +23098,10 @@ void UninitializeForCurrentThread() {
     g_delayedBackgroundFillSet.clear();
 
     // Before the teardown below, so that no recycling callback can fire into
-    // half-cleared state, and no pending release can consult state which is
-    // being cleared.
+    // half-cleared state, and no pending release or apply can consult state
+    // which is being cleared.
     StopDiagnosticsReleases();
+    StopWaitingForMeasure();
     StopRecycledItemCapturesRefresh();
     ResetThreadLocal(g_virtualizingRepeaters);
     ResetThreadLocal(g_recycledElements);
@@ -21761,6 +23115,9 @@ void UninitializeForCurrentThread() {
     auto elementsCustomizationState = std::move(g_elementsCustomizationState);
     g_elementsCustomizationState.clear();
 
+    std::vector<RestoredElement> restoredElements;
+    restoredElements.reserve(elementsCustomizationState.size());
+
     for (const auto& [elementId, elementCustomizationState] :
          elementsCustomizationState) {
         auto element = elementCustomizationState.element;
@@ -21768,12 +23125,29 @@ void UninitializeForCurrentThread() {
 
         RestoreCapturesForElement(element, elementCustomizationState);
 
+        RestoredElement restored{element};
         for (const auto& [visualStateGroup, stateIter] :
              elementCustomizationState.perVisualStateGroup) {
             RestoreCustomizationsForVisualStateGroup(
                 state, elementId, element, visualStateGroup, *stateIter);
+            for (const auto& [property, propertyCustomizationState] :
+                 stateIter->propertyCustomizationStates) {
+                if (auto name = GetPropertyName(property); !name.empty()) {
+                    restored.propertyNames.insert(std::move(name));
+                }
+            }
+        }
+
+        if (element) {
+            restoredElements.push_back(std::move(restored));
         }
     }
+
+    // Whatever restoring the values above didn't put back.
+    PutBackWithheldAnimations(nullptr, nullptr, nullptr);
+    ResetThreadLocal(g_withheldAnimations);
+
+    ReapplyVisualStates(restoredElements);
 
     // Before g_elementTreeNodes, since the states hold the last strong refs to
     // the spine nodes.
@@ -21865,10 +23239,63 @@ void ReleaseUnadvisedVisualTreeWatcher(
     }
 }
 
+using VisualTreeHelper_GetChildrenCount_t =
+    HRESULT(STDMETHODCALLTYPE*)(void* pThis, void* reference, INT32* result);
+VisualTreeHelper_GetChildrenCount_t VisualTreeHelper_GetChildrenCount_Original;
+HRESULT STDMETHODCALLTYPE
+VisualTreeHelper_GetChildrenCount_Hook(void* pThis,
+                                       void* reference,
+                                       INT32* result) {
+    // SystemTray.dll looks up template parts of the tray buttons without a
+    // null check. If a style collapsed them before their templates were
+    // applied, the failure escapes a dispatcher callback and crashes explorer.
+    if (!reference && result) {
+        HMODULE callerModule;
+        if (GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                  GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                              static_cast<PCWSTR>(__builtin_return_address(0)),
+                              &callerModule) &&
+            callerModule == GetModuleHandle(L"SystemTray.dll")) {
+            Wh_Log(L"Null reference from SystemTray.dll, returning 0");
+            *result = 0;
+            return S_OK;
+        }
+    }
+
+    return VisualTreeHelper_GetChildrenCount_Original(pThis, reference,
+                                                      result);
+}
+
+void HookVisualTreeHelperGetChildrenCount() {
+    static std::atomic<bool> hooked;
+    if (hooked.exchange(true)) {
+        return;
+    }
+
+    try {
+        auto statics = winrt::get_activation_factory<
+            Media::VisualTreeHelper, Media::IVisualTreeHelperStatics>();
+        // After IInspectable: FindElementsInHostCoordinates (2),
+        // FindAllElementsInHostCoordinates (2), GetChild, GetChildrenCount.
+        auto vtable = *static_cast<void***>(winrt::get_abi(statics));
+        if (WindhawkUtils::SetFunctionHook(
+                reinterpret_cast<VisualTreeHelper_GetChildrenCount_t>(
+                    vtable[11]),
+                VisualTreeHelper_GetChildrenCount_Hook,
+                &VisualTreeHelper_GetChildrenCount_Original)) {
+            Wh_ApplyHookOperations();
+        }
+    } catch (winrt::hresult_error const& ex) {
+        Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+    }
+}
+
 void InitializeForCurrentThread() {
     if (g_initializedForThread) {
         return;
     }
+
+    HookVisualTreeHelperGetChildrenCount();
 
     EnsureTaskbarSurfaceSubclasses();
 
