@@ -196,6 +196,7 @@ std::atomic<int> g_hookRefCount;
 thread_local bool g_inCRecursiveFolderOperation_Prepare;
 thread_local bool g_inCRecursiveFolderOperation_Do;
 thread_local bool g_inCDefCollection_Item_GetValue_Size;
+thread_local bool g_inCalculateFolderSize;
 
 auto hookRefCountScope() {
     g_hookRefCount++;
@@ -342,6 +343,7 @@ EVERYTHING3_UINT64 EVERYTHING3_API Everything3_GetFolderSizeFromFilenameW(EVERYT
 
 #define _EVERYTHING3_WCHAR_BUF_STACK_SIZE					MAX_PATH
 #define _EVERYTHING3_UTF8_BUF_STACK_SIZE					MAX_PATH
+#define _EVERYTHING3_CONNECT_BUSY_TIMEOUT					30000
 
 // IPC pipe commands.
 #define _EVERYTHING3_COMMAND_GET_FOLDER_SIZE				18
@@ -380,6 +382,9 @@ typedef struct _everything3_client_s {
 	HANDLE send_event;
 	HANDLE recv_event;
 	HANDLE shutdown_event;
+	// overlapped structs must remain valid until the pipe is closed.
+	OVERLAPPED send_overlapped;
+	OVERLAPPED recv_overlapped;
 } _everything3_client_t;
 
 static void _everything3_Lock(_everything3_client_t *client);
@@ -394,7 +399,8 @@ static void _everything3_wchar_buf_kill(_everything3_wchar_buf_t *wcbuf);
 static void _everything3_wchar_buf_empty(_everything3_wchar_buf_t *wcbuf);
 static BOOL _everything3_wchar_buf_grow_size(_everything3_wchar_buf_t *wcbuf, SIZE_T length_in_wchars);
 static BOOL _everything3_wchar_buf_grow_length(_everything3_wchar_buf_t *wcbuf, SIZE_T length_in_wchars);
-static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name);
+static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name, BOOL allow_session);
+static BOOL _everything3_write_pipe(_everything3_client_t *client, const void *in_data, DWORD in_size);
 static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size);
 static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3_message_t *recv_header);
 static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZE_T buf_size);
@@ -428,16 +434,94 @@ static EVERYTHING3_WCHAR *_everything3_wchar_string_cat_wchar_string_no_null_ter
 	return d;
 }
 
-static EVERYTHING3_WCHAR *_Everything3_get_pipe_name(EVERYTHING3_WCHAR *buf, const EVERYTHING3_WCHAR *instance_name) {
+static EVERYTHING3_WCHAR *_everything3_wchar_string_cat_format_dword(EVERYTHING3_WCHAR *buf, EVERYTHING3_WCHAR *current_d, DWORD number) {
+	EVERYTHING3_WCHAR num_buf[32];
+	EVERYTHING3_WCHAR *num_d;
+	DWORD i;
+
+	num_d = num_buf + 32;
+	i = number;
+
+	num_d--;
+	*num_d = 0;
+
+	if (i) {
+loop2:
+		num_d--;
+		*num_d = '0' + (int)(i % 10);
+
+		i /= 10;
+
+		if (i) {
+			goto loop2;
+		}
+	} else {
+		num_d--;
+		*num_d = '0';
+	}
+
+	return _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, current_d, num_d);
+}
+
+static int _everything3_unicode_hex_char(int value) {
+	if ((value >= 0) && (value < 10)) {
+		return '0' + value;
+	}
+
+	return 'A' + value - 10;
+}
+
+static EVERYTHING3_WCHAR *_everything3_cat_escaped_instance_name(EVERYTHING3_WCHAR *buf, EVERYTHING3_WCHAR *dstart, const EVERYTHING3_WCHAR *instance_name) {
+	EVERYTHING3_WCHAR *d;
+	const EVERYTHING3_WCHAR *p;
+
+	d = dstart;
+	p = instance_name;
+
+	while (*p) {
+		switch (*p) {
+			case '%':
+			case ':': // invalid pipe name
+			case '\\': // invalid pipe name
+				if (buf) {
+					*d++ = '%';
+					*d++ = _everything3_unicode_hex_char(*p >> 4);
+					*d++ = _everything3_unicode_hex_char(*p & 0x0f);
+				} else {
+					d += 3;
+				}
+				break;
+
+			default:
+				if (buf) {
+					*d++ = *p;
+				} else {
+					d++;
+				}
+				break;
+		}
+
+		p++;
+	}
+
+	return d;
+}
+
+static EVERYTHING3_WCHAR *_everything3_get_pipe_name(EVERYTHING3_WCHAR *buf, const EVERYTHING3_WCHAR *instance_name, BOOL got_session_id, DWORD session_id) {
 	EVERYTHING3_WCHAR *d;
 
 	d = buf;
 
 	d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L"\\\\.\\PIPE\\Everything IPC");
 
+	if (got_session_id) {
+		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L" Session ");
+		d = _everything3_wchar_string_cat_format_dword(buf, d, session_id);
+	}
+
 	if ((instance_name) && (*instance_name)) {
 		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L" (");
-		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, instance_name);
+		d = _everything3_cat_escaped_instance_name(buf, d, instance_name);
 		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L")");
 	}
 
@@ -448,9 +532,21 @@ static EVERYTHING3_WCHAR *_Everything3_get_pipe_name(EVERYTHING3_WCHAR *buf, con
 	return d;
 }
 
-static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name) {
-	if (_everything3_wchar_buf_grow_length(wcbuf, (SIZE_T)_Everything3_get_pipe_name(NULL, instance_name))) {
-		_Everything3_get_pipe_name(wcbuf->buf, instance_name);
+static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name, BOOL allow_session) {
+	BOOL got_session_id;
+	DWORD session_id;
+
+	got_session_id = FALSE;
+	session_id = 0;
+
+	if (allow_session) {
+		if (ProcessIdToSessionId(GetCurrentProcessId(), &session_id)) {
+			got_session_id = TRUE;
+		}
+	}
+
+	if (_everything3_wchar_buf_grow_length(wcbuf, (SIZE_T)_everything3_get_pipe_name(NULL, instance_name, got_session_id, session_id))) {
+		_everything3_get_pipe_name(wcbuf->buf, instance_name, got_session_id, session_id);
 
 		return TRUE;
 	}
@@ -465,13 +561,19 @@ static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf
 _everything3_client_t *EVERYTHING3_API Everything3_ConnectW(const EVERYTHING3_WCHAR *instance_name) {
 	_everything3_client_t *ret;
 	_everything3_wchar_buf_t pipe_name_wcbuf;
+	BOOL did_session_name;
 
 	ret = NULL;
 	_everything3_wchar_buf_init(&pipe_name_wcbuf);
+	did_session_name = FALSE;
 
-	if (_everything3_wchar_buf_get_pipe_name(&pipe_name_wcbuf, instance_name)) {
+	if (_everything3_wchar_buf_get_pipe_name(&pipe_name_wcbuf, instance_name, TRUE)) {
 		HANDLE pipe_handle;
+		DWORD tick_start;
 
+		tick_start = GetTickCount();
+
+retry:
 		pipe_handle = CreateFileW(pipe_name_wcbuf.buf, GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
 		if (pipe_handle != INVALID_HANDLE_VALUE) {
 			_everything3_client_t *client;
@@ -513,8 +615,35 @@ _everything3_client_t *EVERYTHING3_API Everything3_ConnectW(const EVERYTHING3_WC
 			if (pipe_handle != INVALID_HANDLE_VALUE) {
 				CloseHandle(pipe_handle);
 			}
-
 		} else {
+			DWORD last_error;
+
+			last_error = GetLastError();
+
+			if (last_error == ERROR_FILE_NOT_FOUND) {
+				if (!did_session_name) {
+					// try the pipe name without the session.
+					// if our session doesn't match, the server will boot us.
+					if (_everything3_wchar_buf_get_pipe_name(&pipe_name_wcbuf, instance_name, FALSE)) {
+						did_session_name = TRUE;
+
+						goto retry;
+					}
+				}
+			} else if (last_error == ERROR_PIPE_BUSY) {
+				DWORD elapsed;
+
+				elapsed = GetTickCount() - tick_start;
+
+				// the server recreates the pipe server immediately, so this shouldn't take long.
+				// the large timeout is for worst case scenarios.
+				if (elapsed < _EVERYTHING3_CONNECT_BUSY_TIMEOUT) {
+					if (WaitNamedPipe(pipe_name_wcbuf.buf, _EVERYTHING3_CONNECT_BUSY_TIMEOUT - elapsed)) {
+						goto retry;
+					}
+				}
+			}
+
 			SetLastError(EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND);
 		}
 	} else {
@@ -542,6 +671,13 @@ BOOL EVERYTHING3_API Everything3_DestroyClient(_everything3_client_t *client) {
 	if (client) {
 		Everything3_ShutdownClient(client);
 
+		if (client->pipe_handle != INVALID_HANDLE_VALUE) {
+			CloseHandle(client->pipe_handle);
+
+			client->pipe_handle = INVALID_HANDLE_VALUE;
+		}
+
+		// close events after the pipe handle, which could still be using them in overlapped IO.
 		if (client->recv_event) {
 			CloseHandle(client->recv_event);
 		}
@@ -552,12 +688,6 @@ BOOL EVERYTHING3_API Everything3_DestroyClient(_everything3_client_t *client) {
 
 		if (client->shutdown_event) {
 			CloseHandle(client->shutdown_event);
-		}
-
-		if (client->pipe_handle != INVALID_HANDLE_VALUE) {
-			CloseHandle(client->pipe_handle);
-
-			client->pipe_handle = INVALID_HANDLE_VALUE;
 		}
 
 		DeleteCriticalSection(&client->cs);
@@ -576,6 +706,8 @@ static void *_everything3_mem_alloc(SIZE_T size) {
 	void *p;
 
 	if (size == SIZE_MAX) {
+		SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+
 		return NULL;
 	}
 
@@ -672,104 +804,66 @@ static BOOL _everything3_wchar_buf_grow_length(_everything3_wchar_buf_t *wcbuf, 
 	return FALSE;
 }
 
-static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size) {
-	if (in_size <= EVERYTHING3_DWORD_MAX) {
-		_everything3_message_t send_message;
+static BOOL _everything3_write_pipe(_everything3_client_t *client, const void *in_data, DWORD in_size) {
+	const BYTE *send_p;
+	DWORD send_run;
+
+	send_p = (const BYTE *)in_data;
+	send_run = in_size;
+
+	while (send_run) {
 		DWORD numwritten;
-		OVERLAPPED send_overlapped;
-		BYTE *send_p;
-		DWORD send_run;
 
-		send_message.code = code;
-		send_message.size = (DWORD)in_size;
+		ZeroMemory(&client->send_overlapped, sizeof(OVERLAPPED));
+		client->send_overlapped.hEvent = client->send_event;
+		ResetEvent(client->send_overlapped.hEvent);
 
-		send_overlapped.hEvent = client->send_event;
-		send_overlapped.Offset = 0;
-		send_overlapped.OffsetHigh = 0;
-
-		send_p = (BYTE *)&send_message;
-		send_run = sizeof(send_message);
-
-		while (send_run) {
-			if (WriteFile(client->pipe_handle, send_p, send_run, &numwritten, &send_overlapped)) {
-				if (numwritten) {
-					send_p += numwritten;
-					send_run -= numwritten;
-
-					continue;
-				} else {
-					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
-
-					return FALSE;
-				}
-			} else {
-				DWORD last_error;
-
-				last_error = GetLastError();
-
-				if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
-					HANDLE wait_handles[2];
-
-					wait_handles[0] = client->shutdown_event;
-					wait_handles[1] = client->send_event;
-
-					if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
-						SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
-
-						return FALSE;
-					}
-
-					if (GetOverlappedResult(client->pipe_handle, &send_overlapped, &numwritten, FALSE)) {
-						if (numwritten) {
-							send_p += numwritten;
-							send_run -= numwritten;
-
-							continue;
-						} else {
-							SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
-
-							return FALSE;
-						}
-					} else {
-						SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
-
-						return FALSE;
-					}
-				} else {
-					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
-
-					return FALSE;
-				}
-			}
-		}
-
-		send_p = (BYTE *)in_data;
-		send_run = (DWORD)in_size;
-
-		while (send_run) {
-			if (WriteFile(client->pipe_handle, send_p, send_run, &numwritten, &send_overlapped)) {
+		if (WriteFile(client->pipe_handle, send_p, send_run, &numwritten, &client->send_overlapped)) {
+			if (numwritten) {
 				send_p += numwritten;
 				send_run -= numwritten;
 
 				continue;
 			} else {
-				DWORD last_error;
+				SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
 
-				last_error = GetLastError();
+				return FALSE;
+			}
+		} else {
+			DWORD last_error;
 
-				if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
-					HANDLE wait_handles[2];
+			last_error = GetLastError();
 
-					wait_handles[0] = client->shutdown_event;
-					wait_handles[1] = client->send_event;
+			if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
+				HANDLE wait_handles[2];
+				DWORD wait_ret;
 
-					if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
-						SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+				wait_handles[0] = client->shutdown_event;
+				wait_handles[1] = client->send_event;
 
-						return FALSE;
-					}
+				wait_ret = WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE);
 
-					if (GetOverlappedResult(client->pipe_handle, &send_overlapped, &numwritten, FALSE)) {
+				if (wait_ret == WAIT_OBJECT_0) {
+					SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+					// cancel pending IO and wait for it to complete.
+					CancelIo(client->pipe_handle);
+					GetOverlappedResult(client->pipe_handle, &client->send_overlapped, &numwritten, TRUE);
+
+					return FALSE;
+				}
+
+				if (wait_ret != WAIT_OBJECT_0 + 1) {
+					SetLastError(EVERYTHING3_ERROR_SERVER);
+
+					CancelIo(client->pipe_handle);
+					GetOverlappedResult(client->pipe_handle, &client->send_overlapped, &numwritten, TRUE);
+
+					return FALSE;
+				}
+
+				if (GetOverlappedResult(client->pipe_handle, &client->send_overlapped, &numwritten, TRUE)) {
+					if (numwritten) {
 						send_p += numwritten;
 						send_run -= numwritten;
 
@@ -784,15 +878,38 @@ static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const v
 
 					return FALSE;
 				}
+			} else {
+				SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+				return FALSE;
 			}
 		}
-
-		return TRUE;
-	} else {
-		SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
-
-		return FALSE;
 	}
+
+	return TRUE;
+}
+
+static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size) {
+	BOOL ret;
+
+	ret = FALSE;
+
+	if (in_size <= EVERYTHING3_DWORD_MAX) {
+		_everything3_message_t send_message;
+
+		send_message.code = code;
+		send_message.size = (DWORD)in_size;
+
+		if (_everything3_write_pipe(client, &send_message, sizeof(_everything3_message_t))) {
+			if (_everything3_write_pipe(client, in_data, (DWORD)in_size)) {
+				ret = TRUE;
+			}
+		}
+	} else {
+		SetLastError(EVERYTHING3_ERROR_INVALID_PARAMETER);
+	}
+
+	return ret;
 }
 
 static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3_message_t *recv_header) {
@@ -810,7 +927,7 @@ static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3
 				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_CANCELLED) {
 					SetLastError(EVERYTHING3_ERROR_CANCELLED);
 				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_NOT_FOUND) {
-					SetLastError(EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND);
+					SetLastError(EVERYTHING3_ERROR_PROPERTY_NOT_FOUND);
 				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_OUT_OF_MEMORY) {
 					SetLastError(EVERYTHING3_ERROR_SERVER);
 				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_INVALID_COMMAND) {
@@ -828,14 +945,10 @@ static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3
 static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZE_T buf_size) {
 	BOOL ret;
 	DWORD numread;
-	OVERLAPPED recv_overlapped;
 	BYTE *recv_p;
 	SIZE_T recv_run;
 
 	ret = FALSE;
-	recv_overlapped.hEvent = client->recv_event;
-	recv_overlapped.Offset = 0;
-	recv_overlapped.OffsetHigh = 0;
 
 	recv_p = (BYTE *)buf;
 	recv_run = buf_size;
@@ -855,7 +968,11 @@ static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZ
 			chunk_size = 65536;
 		}
 
-		if (ReadFile(client->pipe_handle, recv_p, chunk_size, &numread, &recv_overlapped)) {
+		ZeroMemory(&client->recv_overlapped, sizeof(OVERLAPPED));
+		client->recv_overlapped.hEvent = client->recv_event;
+		ResetEvent(client->recv_overlapped.hEvent);
+
+		if (ReadFile(client->pipe_handle, recv_p, chunk_size, &numread, &client->recv_overlapped)) {
 			if (numread) {
 				recv_p += numread;
 				recv_run -= numread;
@@ -871,17 +988,33 @@ static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZ
 
 			if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
 				HANDLE wait_handles[2];
+				DWORD wait_ret;
 
 				wait_handles[0] = client->shutdown_event;
 				wait_handles[1] = client->recv_event;
 
-				if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
+				wait_ret = WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE);
+
+				if (wait_ret == WAIT_OBJECT_0) {
 					SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+					// cancel pending IO and wait for it to complete.
+					CancelIo(client->pipe_handle);
+					GetOverlappedResult(client->pipe_handle, &client->recv_overlapped, &numread, TRUE);
 
 					break;
 				}
 
-				if (GetOverlappedResult(client->pipe_handle, &recv_overlapped, &numread, FALSE)) {
+				if (wait_ret != WAIT_OBJECT_0 + 1) {
+					SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+					CancelIo(client->pipe_handle);
+					GetOverlappedResult(client->pipe_handle, &client->recv_overlapped, &numread, TRUE);
+
+					break;
+				}
+
+				if (GetOverlappedResult(client->pipe_handle, &client->recv_overlapped, &numread, TRUE)) {
 					if (numread) {
 						recv_p += numread;
 						recv_run -= numread;
@@ -1088,10 +1221,14 @@ static EVERYTHING3_UTF8 *_everything3_utf8_string_copy_wchar_string(EVERYTHING3_
 }
 
 static BOOL _everything3_utf8_buf_copy_wchar_string(_everything3_utf8_buf_t *cbuf, const EVERYTHING3_WCHAR *ws) {
-	if (_everything3_utf8_buf_grow_length(cbuf, (SIZE_T)_everything3_utf8_string_copy_wchar_string(NULL, ws))) {
-		_everything3_utf8_string_copy_wchar_string(cbuf->buf, ws);
+	if (ws) {
+		if (_everything3_utf8_buf_grow_length(cbuf, (SIZE_T)_everything3_utf8_string_copy_wchar_string(NULL, ws))) {
+			_everything3_utf8_string_copy_wchar_string(cbuf->buf, ws);
 
-		return TRUE;
+			return TRUE;
+		}
+	} else {
+		SetLastError(EVERYTHING3_ERROR_INVALID_PARAMETER);
 	}
 
 	return FALSE;
@@ -1296,9 +1433,88 @@ std::wstring ResolvePath(PCWSTR path) {
     return result;
 }
 
+// Returns the target of a symbolic link or a junction if it's a network
+// location, or an empty string otherwise. Only the link itself is read, its
+// target isn't accessed.
+std::wstring GetReparsePointNetworkTarget(PCWSTR folderPath) {
+    HANDLE handle = CreateFile(
+        folderPath, FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+        nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return {};
+    }
+
+    // Layout of REPARSE_DATA_BUFFER from the DDK, up to the path buffer.
+    struct ReparseData {
+        ULONG ReparseTag;
+        USHORT ReparseDataLength;
+        USHORT Reserved;
+        USHORT SubstituteNameOffset;
+        USHORT SubstituteNameLength;
+        USHORT PrintNameOffset;
+        USHORT PrintNameLength;
+    };
+
+    std::vector<BYTE> buffer(MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
+    DWORD bytesReturned;
+    BOOL succeeded =
+        DeviceIoControl(handle, FSCTL_GET_REPARSE_POINT, nullptr, 0,
+                        buffer.data(), buffer.size(), &bytesReturned, nullptr);
+    CloseHandle(handle);
+    if (!succeeded || bytesReturned < sizeof(ReparseData)) {
+        return {};
+    }
+
+    const auto* reparseData = (const ReparseData*)buffer.data();
+
+    // Symbolic links have an additional Flags field before the path buffer.
+    size_t pathBufferOffset;
+    switch (reparseData->ReparseTag) {
+        case IO_REPARSE_TAG_SYMLINK:
+            pathBufferOffset = sizeof(ReparseData) + sizeof(ULONG);
+            break;
+        case IO_REPARSE_TAG_MOUNT_POINT:
+            pathBufferOffset = sizeof(ReparseData);
+            break;
+        default:
+            return {};
+    }
+
+    size_t offset = pathBufferOffset + reparseData->SubstituteNameOffset;
+    size_t length = reparseData->SubstituteNameLength;
+    if (offset + length > bytesReturned) {
+        return {};
+    }
+
+    std::wstring_view target((PCWSTR)(buffer.data() + offset),
+                             length / sizeof(WCHAR));
+
+    // Absolute targets, e.g. \??\UNC\server\share or \??\Z:\folder. Relative
+    // symbolic links don't have this prefix.
+    constexpr auto kNtPathPrefix = L"\\??\\"sv;
+    if (!target.starts_with(kNtPathPrefix)) {
+        return {};
+    }
+
+    // The \??\ NT prefix is equivalent to the \\?\ Win32 prefix.
+    target.remove_prefix(kNtPathPrefix.size());
+    std::wstring path = NativePathToPath(L"\\\\?\\" + std::wstring(target));
+    if (!IsNetworkPath(path.c_str())) {
+        return {};
+    }
+
+    return path;
+}
+
 DWORD WINAPI Everything4Wh_Thread(void* parameter);
 
-unsigned Everything4Wh_GetFileSize(PCWSTR folderPath, int64_t* size) {
+// If checkReparsePoint is set, a zero size is checked for being a reparse
+// point, which accesses the folder.
+unsigned Everything4Wh_GetFileSize(PCWSTR folderPath,
+                                   int64_t* size,
+                                   bool checkReparsePoint = true) {
     *size = 0;
 
     // Prevent querying from within the Everything process to avoid deadlocks.
@@ -1324,7 +1540,7 @@ unsigned Everything4Wh_GetFileSize(PCWSTR folderPath, int64_t* size) {
             return ES_QUERY_NO_INDEX;
         }
 
-        if (!*size && IsReparse(folderPath)) {
+        if (!*size && checkReparsePoint && IsReparse(folderPath)) {
             return ES_QUERY_ZERO_SIZE_REPARSE_POINT;
         }
 
@@ -1423,7 +1639,8 @@ unsigned Everything4Wh_GetFileSize(PCWSTR folderPath, int64_t* size) {
             result = ES_QUERY_REPLY_TIMEOUT;
         } else if (!g_gsReply.bResult) {
             result = ES_QUERY_NO_INDEX;
-        } else if (!g_gsReply.liSize && IsReparse(folderPath)) {
+        } else if (!g_gsReply.liSize && checkReparsePoint &&
+                   IsReparse(folderPath)) {
             result = ES_QUERY_ZERO_SIZE_REPARSE_POINT;
         } else {
             *size = g_gsReply.liSize;
@@ -1738,9 +1955,11 @@ HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
 
     HRESULT ret = CFSFolder__GetSize_Original(pCFSFolder, itemidChild, idFolder,
                                               propVariant);
+    // The folder walk reports links to folders as items without entering
+    // them, and querying their size gets here. Leave them out of the total.
     if (g_inCRecursiveFolderOperation_Prepare ||
-        g_inCRecursiveFolderOperation_Do || ret != S_OK ||
-        propVariant->vt != VT_EMPTY) {
+        g_inCRecursiveFolderOperation_Do || g_inCalculateFolderSize ||
+        ret != S_OK || propVariant->vt != VT_EMPTY) {
         return ret;
     }
 
@@ -1780,10 +1999,11 @@ HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
 
     g_cacheShellFolder = std::move(shellFolder2Vector);
 
-    auto [cacheIt, cacheMissing] = g_cacheShellFolderSizes.try_emplace(
-        PIDLToVector(itemidChild), std::nullopt);
+    auto cacheKey = PIDLToVector(itemidChild);
+    auto cacheIt = g_cacheShellFolderSizes.find(cacheKey);
+    std::optional<ULONGLONG> folderSize;
 
-    if (cacheMissing) {
+    if (cacheIt == g_cacheShellFolderSizes.end()) {
         winrt::com_ptr<IShellFolder2> childFolder;
         hr = shellFolder2->BindToObject(itemidChild, nullptr,
                                         IID_PPV_ARGS(childFolder.put()));
@@ -1807,9 +2027,23 @@ HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
                 // Avoid resolving network folders (UNC paths and mapped network
                 // drives) which are not indexed as it can be slow, and will be
                 // done for all folders if the network host isn't indexed.
-                if (result == ES_QUERY_ZERO_SIZE_REPARSE_POINT ||
-                    (result == ES_QUERY_NO_INDEX &&
-                     !IsNetworkPath(path.c_str()))) {
+                // Links to network folders aren't resolved either, since that
+                // can block for a long time, e.g. until a NAS disk spins up.
+                // Their target is read from the link and queried directly.
+                std::wstring networkTarget;
+                if (result == ES_QUERY_ZERO_SIZE_REPARSE_POINT) {
+                    networkTarget = GetReparsePointNetworkTarget(path.c_str());
+                }
+
+                if (!networkTarget.empty()) {
+                    Wh_Log(L"Trying network link target %s",
+                           networkTarget.c_str());
+                    result = Everything4Wh_GetFileSize(
+                        networkTarget.c_str(), &size,
+                        /*checkReparsePoint=*/false);
+                } else if (result == ES_QUERY_ZERO_SIZE_REPARSE_POINT ||
+                           (result == ES_QUERY_NO_INDEX &&
+                            !IsNetworkPath(path.c_str()))) {
                     Wh_Log(L"Resolving path due to status: %s",
                            g_gsQueryStatus[result]);
 
@@ -1835,7 +2069,7 @@ HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
                 }
 
                 if (result == ES_QUERY_OK) {
-                    cacheIt->second = size;
+                    folderSize = size;
                 } else {
                     Wh_Log(L"Failed to get size: %s", g_gsQueryStatus[result]);
                 }
@@ -1843,15 +2077,19 @@ HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
                 Wh_Log(L"Failed to get path");
             }
         } else {
-            cacheIt->second = CalculateFolderSize(childFolder.get());
+            g_inCalculateFolderSize = true;
+            folderSize = CalculateFolderSize(childFolder.get());
+            g_inCalculateFolderSize = false;
         }
+
+        g_cacheShellFolderSizes[std::move(cacheKey)] = folderSize;
     } else {
         Wh_Log(L"Using cached size");
+        folderSize = cacheIt->second;
     }
 
     g_cacheShellFolderLastUsedTickCount = GetTickCount();
 
-    std::optional<ULONGLONG> folderSize = cacheIt->second;
     if (folderSize) {
         propVariant->uhVal.QuadPart = *folderSize;
         propVariant->vt = VT_UI8;
