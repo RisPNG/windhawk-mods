@@ -15,24 +15,25 @@ This mod disables the office hotkeys (Ctrl+Shift+Alt+Win combinations) in Window
 */
 // ==/WindhawkModReadme==
 
-const UINT office_hotkeys[10] = { 0x57, 0x54, 0x59, 0x4F, 0x50, 0x44, 0x4C, 0x58, 0x4E, 0x20 }; // W, T, Y, O, P, D, L, X, N, SPACEBAR
+#include <atomic>
+#include <windhawk_utils.h>
 
-BOOL(*pOriginalRegisterHotKey)(HWND hWnd, int id, UINT fsModifiers, UINT vk);
-BOOL RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
+decltype(&RegisterHotKey) pOriginalRegisterHotKey;
+HHOOK g_messageHook;
+std::atomic<int> g_hookCalls;
+
+bool IsOfficeHotkey(UINT modifiers, UINT vk)
 {
-    if (fsModifiers == (MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN | MOD_NOREPEAT) && (
-        !vk
-        || vk == office_hotkeys[0]
-        || vk == office_hotkeys[1]
-        || vk == office_hotkeys[2]
-        || vk == office_hotkeys[3]
-        || vk == office_hotkeys[4]
-        || vk == office_hotkeys[5]
-        || vk == office_hotkeys[6]
-        || vk == office_hotkeys[7]
-        || vk == office_hotkeys[8]
-        || vk == office_hotkeys[9]
-    ))
+    if ((modifiers & ~MOD_NOREPEAT) != (MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN))
+        return false;
+
+    constexpr UINT keys[] = { 0, 'W', 'T', 'Y', 'O', 'P', 'D', 'L', 'X', 'N', VK_SPACE };
+    return std::ranges::contains(keys, vk);
+}
+
+extern "C" BOOL WINAPI RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
+{
+    if (IsOfficeHotkey(fsModifiers, vk))
     {
         SetLastError(ERROR_HOTKEY_ALREADY_REGISTERED);
         return FALSE;
@@ -41,12 +42,45 @@ BOOL RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
     return pOriginalRegisterHotKey(hWnd, id, fsModifiers, vk);
 }
 
+extern "C" LRESULT CALLBACK GetMessageProc(int code, WPARAM wParam, LPARAM lParam)
+{
+    g_hookCalls++;
+    auto* msg = reinterpret_cast<MSG*>(lParam);
+    if (code == HC_ACTION && wParam == PM_REMOVE && msg->message == WM_HOTKEY &&
+        IsOfficeHotkey(LOWORD(msg->lParam), HIWORD(msg->lParam)))
+    {
+        msg->message = WM_NULL;
+    }
 
-BOOL Wh_ModInit() {
-    HMODULE hUser32 = GetModuleHandle(L"user32.dll");
+    LRESULT result = CallNextHookEx(nullptr, code, wParam, lParam);
+    g_hookCalls--;
+    return result;
+}
 
-    void* origFunc = (void*)GetProcAddress(hUser32, "RegisterHotKey");
-    Wh_SetFunctionHook(origFunc, (void*)RegisterHotKeyHook, (void**)&pOriginalRegisterHotKey);
+BOOL Wh_ModInit()
+{
+    if (!WindhawkUtils::SetFunctionHook(RegisterHotKey, RegisterHotKeyHook, &pOriginalRegisterHotKey))
+        return FALSE;
+
+    HWND window = FindWindowW(L"Shell_TrayWnd", nullptr);
+    DWORD processId = 0;
+    DWORD threadId = GetWindowThreadProcessId(window, &processId);
+    if (processId == GetCurrentProcessId() && threadId)
+    {
+        g_messageHook = SetWindowsHookExW(WH_GETMESSAGE, GetMessageProc, nullptr, threadId);
+        if (!g_messageHook)
+            return FALSE;
+    }
 
     return TRUE;
+}
+
+void Wh_ModUninit()
+{
+    if (g_messageHook)
+    {
+        UnhookWindowsHookEx(g_messageHook);
+        while (g_hookCalls > 0)
+            Sleep(1);
+    }
 }
