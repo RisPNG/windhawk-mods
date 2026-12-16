@@ -1,0 +1,4 @@
+[tools]
+node = "26.12.1"
+python = "3.11.14"
+powershell = "7.6.9"

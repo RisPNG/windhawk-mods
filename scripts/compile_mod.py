@@ -538,7 +538,11 @@ def get_mod_info(path: Path) -> ModInfo:
 
 
 def compile_mod(
-    mod_file: Path, windhawk_dir: Path, output_paths: dict[Architecture, Path]
+    mod_file: Path,
+    windhawk_dir: Path,
+    output_paths: dict[Architecture, Path],
+    *,
+    local: bool = False,
 ):
     print(f'Checking {mod_file}')
 
@@ -555,6 +559,7 @@ def compile_mod(
         raise RuntimeError('Could not find engine path in windhawk.ini')
 
     mod_info = get_mod_info(mod_file)
+    mod_id = f'local@{mod_info.id}' if local else mod_info.id
 
     extra_args = []
     if mod_info.compiler_options is not None:
@@ -576,6 +581,8 @@ def compile_mod(
     succeeded = True
 
     for arch in mod_info.architectures:
+        if local and arch not in output_paths:
+            continue
         if arch == Architecture.ARM64 and windhawk_version < str_to_file_version(
             '1.6.0.0'
         ):
@@ -642,7 +649,7 @@ def compile_mod(
             *version_definitions,
             '-D__USE_MINGW_ANSI_STDIO=0',
             '-DWH_MOD',
-            f'-DWH_MOD_ID=L"{mod_info.id}"',
+            f'-DWH_MOD_ID=L"{mod_id}"',
             f'-DWH_MOD_VERSION=L"{mod_info.version}"',
             engine_lib_path,
 			'-x',

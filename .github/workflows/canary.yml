@@ -1,0 +1,41 @@
+name: Canary
+
+on:
+  push:
+    branches: [canary]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db
+        with:
+          install_args: python
+      - name: Test source selection, installation and rollback
+        run: mise exec -- python -B scripts/test_sync.py
+      - name: Compile contributions with Windhawk 1.7.3
+        run: |
+          $mods = @(mise exec -- git diff --name-only --diff-filter=AM origin/main HEAD -- 'mods/*.wh.cpp')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!$mods.Count) {
+            Write-Output 'No mod sources differ from main.'
+            exit 0
+          }
+          $setup = Join-Path $env:RUNNER_TEMP 'windhawk_setup.exe'
+          $wh = Join-Path $env:RUNNER_TEMP 'windhawk'
+          Invoke-WebRequest 'https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe' -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne '5116cc1703384aac88b8d7a3b57f172aea5da32b6df7355fb2f8247d23813c8f') {
+            throw 'Unexpected Windhawk installer checksum'
+          }
+          $installer = Start-Process -FilePath $setup -ArgumentList '/S', '/PORTABLE', "/D=$wh" -WindowStyle Hidden -Wait -PassThru
+          if ($installer.ExitCode) { exit $installer.ExitCode }
+          mise exec -- python -B scripts/compile_mod.py -w $wh -f @mods -o32 "$wh/test32.dll" -o64 "$wh/test64.dll" -oarm64 "$wh/testarm.dll"
