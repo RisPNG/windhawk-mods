@@ -15,11 +15,21 @@ This mod disables the feedback hub (Win+F) hotkey in Windows.
 */
 // ==/WindhawkModReadme==
 
+#include <atomic>
+#include <windhawk_utils.h>
 
-BOOL(*pOriginalRegisterHotKey)(HWND hWnd, int id, UINT fsModifiers, UINT vk);
-BOOL RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
+decltype(&RegisterHotKey) pOriginalRegisterHotKey;
+HHOOK g_messageHook;
+std::atomic<int> g_hookCalls;
+
+bool IsFeedbackHotkey(UINT modifiers, UINT vk)
 {
-    if (fsModifiers == (MOD_WIN | MOD_NOREPEAT) && vk == 'F')
+    return (modifiers & ~MOD_NOREPEAT) == MOD_WIN && vk == 'F';
+}
+
+extern "C" BOOL WINAPI RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
+{
+    if (IsFeedbackHotkey(fsModifiers, vk))
     {
         SetLastError(ERROR_HOTKEY_ALREADY_REGISTERED);
         return FALSE;
@@ -28,12 +38,45 @@ BOOL RegisterHotKeyHook(HWND hWnd, int id, UINT fsModifiers, UINT vk)
     return pOriginalRegisterHotKey(hWnd, id, fsModifiers, vk);
 }
 
+extern "C" LRESULT CALLBACK GetMessageProc(int code, WPARAM wParam, LPARAM lParam)
+{
+    g_hookCalls++;
+    auto* msg = reinterpret_cast<MSG*>(lParam);
+    if (code == HC_ACTION && wParam == PM_REMOVE && msg->message == WM_HOTKEY &&
+        IsFeedbackHotkey(LOWORD(msg->lParam), HIWORD(msg->lParam)))
+    {
+        msg->message = WM_NULL;
+    }
 
-BOOL Wh_ModInit() {
-    HMODULE hUser32 = GetModuleHandle(L"user32.dll");
+    LRESULT result = CallNextHookEx(nullptr, code, wParam, lParam);
+    g_hookCalls--;
+    return result;
+}
 
-    void* origFunc = (void*)GetProcAddress(hUser32, "RegisterHotKey");
-    Wh_SetFunctionHook(origFunc, (void*)RegisterHotKeyHook, (void**)&pOriginalRegisterHotKey);
+BOOL Wh_ModInit()
+{
+    if (!WindhawkUtils::SetFunctionHook(RegisterHotKey, RegisterHotKeyHook, &pOriginalRegisterHotKey))
+        return FALSE;
+
+    HWND window = FindWindowW(L"ApplicationManager_ImmersiveShellWindow", nullptr);
+    DWORD processId = 0;
+    DWORD threadId = GetWindowThreadProcessId(window, &processId);
+    if (processId == GetCurrentProcessId() && threadId)
+    {
+        g_messageHook = SetWindowsHookExW(WH_GETMESSAGE, GetMessageProc, nullptr, threadId);
+        if (!g_messageHook)
+            return FALSE;
+    }
 
     return TRUE;
+}
+
+void Wh_ModUninit()
+{
+    if (g_messageHook)
+    {
+        UnhookWindowsHookEx(g_messageHook);
+        while (g_hookCalls > 0)
+            Sleep(1);
+    }
 }
