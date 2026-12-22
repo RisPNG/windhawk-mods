@@ -28,6 +28,9 @@ mouse cursor is located, or in a custom monitor of choice.
 
 ## Selecting a monitor
 
+If the taskbar on that monitor is hidden automatically, it's kept at the bottom
+edge of the screen when the Start menu reveals it.
+
 You can select a monitor by its number or by its interface name in the mod
 settings.
 
@@ -238,6 +241,40 @@ ImmersiveMonitorHelper_AdjustMonitorConnectedIfNeeded_Hook(void* pThis) {
     return S_OK;
 }
 
+using SetWindowPos_t = decltype(&SetWindowPos);
+SetWindowPos_t SetWindowPos_Original;
+BOOL WINAPI SetWindowPos_Hook(HWND hWnd,
+                              HWND hWndInsertAfter,
+                              int X,
+                              int Y,
+                              int cx,
+                              int cy,
+                              UINT uFlags) {
+    WCHAR className[32];
+    RECT rect;
+    MONITORINFO monitorInfo{
+        .cbSize = sizeof(MONITORINFO),
+    };
+    if (!(uFlags & SWP_NOMOVE) &&
+        GetClassName(hWnd, className, ARRAYSIZE(className)) &&
+        _wcsicmp(className, L"Shell_SecondaryTrayWnd") == 0 &&
+        GetWindowRect(hWnd, &rect) &&
+        GetMonitorInfo(MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST),
+                       &monitorInfo) &&
+        rect.bottom >= monitorInfo.rcMonitor.bottom) {
+        int height = (uFlags & SWP_NOSIZE) ? rect.bottom - rect.top : cy;
+
+        // Revealing the taskbar for the Start menu can place it far above the
+        // bottom edge.
+        if (Y + height < monitorInfo.rcMonitor.bottom) {
+            Wh_Log(L"Moving the taskbar from %d to the bottom edge", Y);
+            Y = monitorInfo.rcMonitor.bottom - height;
+        }
+    }
+
+    return SetWindowPos_Original(hWnd, hWndInsertAfter, X, Y, cx, cy, uFlags);
+}
+
 void LoadSettings() {
     g_settings.monitor = Wh_GetIntSetting(L"monitor");
     g_settings.monitorInterfaceName =
@@ -279,6 +316,9 @@ BOOL Wh_ModInit() {
         Wh_Log(L"HookSymbols failed");
         return FALSE;
     }
+
+    WindhawkUtils::SetFunctionHook(SetWindowPos, SetWindowPos_Hook,
+                                   &SetWindowPos_Original);
 
     return TRUE;
 }
