@@ -63,7 +63,7 @@ POINT pointer;
 #define FindWindowA(cls, title) desktop::background
 #define FindWindowExA(parent, after, cls, title) desktop::background
 #define AllowSetForegroundWindow(id) ((void)0)
-#define AttachThreadInput(from, to, attach) ((void)0)
+#define AttachThreadInput(from, to, attach) FALSE
 #include "local@win-d-per-monitor.wh.cpp"
 #undef AttachThreadInput
 #undef AllowSetForegroundWindow
@@ -99,7 +99,11 @@ int CheckShowDesktop() {
             screens[i].left + 30, screens[i].top + 30, 480, 360, nullptr,
             nullptr, nullptr, nullptr);
     }
-    if (!background || !windows[0] || !windows[1]) {
+    auto pinned = CreateWindowExW(
+        WS_EX_TOPMOST, L"STATIC", L"Pinned", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+        screens[0].left + 60, screens[0].top + 60, 480, 360, nullptr, nullptr,
+        nullptr, nullptr);
+    if (!background || !windows[0] || !windows[1] || !pinned) {
         return 2;
     }
     pointer = {screens[0].left + 40, screens[0].top + 40};
@@ -111,11 +115,14 @@ int CheckShowDesktop() {
         while (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)) {
             DispatchMessage(&message);
         }
-        if (!!IsIconic(windows[0]) != minimize || IsIconic(windows[1])) {
+        if (!!IsIconic(windows[0]) != minimize || IsIconic(windows[1]) ||
+            !!IsIconic(pinned) != minimize ||
+            (GetWindowLongW(windows[0], GWL_EXSTYLE) & WS_EX_TOPMOST) ||
+            !(GetWindowLongW(pinned, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
             return 1;
         }
     }
-    puts("Minimize and restore affected only the selected monitor");
+    puts("Minimize and restore kept to one monitor and topmost states");
     return 0;
 }
 }  // namespace desktop
