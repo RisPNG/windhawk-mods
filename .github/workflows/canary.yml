@@ -3,6 +3,7 @@ name: Canary
 on:
   push:
     branches: [canary]
+  workflow_dispatch:
 
 permissions:
   contents: read
