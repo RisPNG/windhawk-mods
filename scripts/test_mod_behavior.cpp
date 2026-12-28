@@ -1,5 +1,6 @@
 #include <windows.h>
 
+#include <commctrl.h>
 #include <propsys.h>
 #include <shlobj.h>
 #include <wrl/client.h>
@@ -233,6 +234,52 @@ Result CheckWindow(const std::wstring_view id, const wchar_t* ini) {
                 printf("Gap after snapping from one pixel: %ld\n",
                        rect.left - work.left);
                 result = rect.left == work.left ? Passed : Failed;
+            }
+            if (result == Passed &&
+                GetPrivateProfileIntW(L"Settings", L"SlidingAnimation", TRUE,
+                                      ini)) {
+                constexpr UINT flags =
+                    SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER;
+                SendMessageW(hwnd, WM_ENTERSIZEMOVE, 0, 0);
+                LONG released = work.left + 100;
+                // The mod holds a dragged window to the cursor, which doesn't
+                // move here, so restore the requested position after it.
+                SUBCLASSPROC hold =
+                    [](HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
+                       UINT_PTR, DWORD_PTR target) -> LRESULT {
+                        auto result =
+                            DefSubclassProc(hwnd, message, wParam, lParam);
+                        auto pos = reinterpret_cast<WINDOWPOS*>(lParam);
+                        if (message == WM_WINDOWPOSCHANGING &&
+                            !(pos->flags & SWP_NOMOVE)) {
+                            pos->x = *reinterpret_cast<const LONG*>(target);
+                        }
+                        return result;
+                    };
+                SetWindowSubclass(hwnd, hold, 1,
+                                  reinterpret_cast<DWORD_PTR>(&released));
+                for (int i = 0; i < 5; ++i) {
+                    released += 20;
+                    SetWindowPos(hwnd, nullptr, released, work.top + 120, 0, 0,
+                                 flags);
+                    Sleep(20);
+                }
+                // An update which doesn't move the window must not stop it
+                // from sliding.
+                SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                             flags | SWP_NOMOVE | SWP_FRAMECHANGED);
+                RemoveWindowSubclass(hwnd, hold, 1);
+                SendMessageW(hwnd, WM_EXITSIZEMOVE, 0, 0);
+                for (auto end = GetTickCount64() + 500;
+                     GetTickCount64() < end; Sleep(10)) {
+                    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                        DispatchMessageW(&msg);
+                    }
+                }
+                result = GetWindowRect(hwnd, &rect) && rect.left > released
+                             ? Passed
+                             : Failed;
+                printf("Slid after release: %ld\n", rect.left - released);
             }
         }
     } else {
