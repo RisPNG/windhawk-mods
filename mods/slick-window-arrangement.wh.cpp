@@ -950,7 +950,7 @@ void OnWindowPosChanged(HWND hWnd, const WINDOWPOS* windowPos)
         // SWP_STATECHANGED is set when the state changes, e.g. the window is
         // maximized.
         // 0x00300000 is set when the window is snapped, e.g. with Win+left.
-        if ((windowPos->flags & SWP_STATECHANGED) || (windowPos->flags & 0x00300000)) {
+        if (windowPos->flags & (SWP_STATECHANGED | 0x00300000)) {
             if (KillWindowSlideTimer(hWnd)) {
                 UnsubclassWindow(hWnd);
             }
@@ -961,9 +961,14 @@ void OnWindowPosChanged(HWND hWnd, const WINDOWPOS* windowPos)
 
     auto& windowMove = it->second;
 
-    if ((windowPos->flags & SWP_NOMOVE) || !(windowPos->flags & SWP_NOSIZE)) {
-        // Somethings that's not a move happened, reset.
+    if (!(windowPos->flags & SWP_NOSIZE) ||
+        (windowPos->flags & (SWP_STATECHANGED | 0x00300000))) {
+        // Resized, or the window state changed, e.g. it was snapped, reset.
         windowMove.Reset();
+        return;
+    }
+
+    if (windowPos->flags & SWP_NOMOVE) {
         return;
     }
 
