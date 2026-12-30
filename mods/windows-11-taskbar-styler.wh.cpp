@@ -16453,6 +16453,25 @@ struct Styler {
         }
     }
 
+    // The root of the search box's template (with "Icon and label"
+    // configuration) returns a list of visual state groups of size 1, but
+    // accessing the first item leads to a null dereference crash.
+    static bool VisualStateGroupsCrash(FrameworkElement const& element) {
+        auto className = winrt::get_class_name(element);
+        std::wstring_view crashingParent;
+        if (className == L"Taskbar.TaskListButtonPanel") {
+            crashingParent = L"Taskbar.SearchBoxLaunchListButton";
+        } else if (className == L"SearchUx.SearchUI.SearchButtonRootGrid") {
+            // An updated element layout (around Jun 2025).
+            crashingParent = L"SearchUx.SearchUI.SearchPillButton";
+        } else {
+            return false;
+        }
+
+        auto parent = Media::VisualTreeHelper::GetParent(element);
+        return parent && winrt::get_class_name(parent) == crashingParent;
+    }
+
     // Calls `f` with each visual state group whose storyboards can name the
     // element, and the element which has the group. A storyboard names its
     // targets in the namescope of the element which has its visual state
@@ -16463,9 +16482,11 @@ struct Styler {
                                               F&& f) {
         auto owner = element;
         while (true) {
-            for (const auto& group :
-                 VisualStateManager::GetVisualStateGroups(owner)) {
-                f(owner, group);
+            if (!VisualStateGroupsCrash(owner)) {
+                for (const auto& group :
+                     VisualStateManager::GetVisualStateGroups(owner)) {
+                    f(owner, group);
+                }
             }
 
             auto parentDo = Media::VisualTreeHelper::GetParent(owner);
@@ -17460,9 +17481,21 @@ struct Styler {
                        !value.try_as<FrameworkTemplate>();
             };
 
+        // The setter of a dynamic or empty value holds an `{x:Null}`
+        // placeholder. Reading it fails with E_INVALIDARG for properties which
+        // can't be null, such as numbers and enums.
+        auto hasPlaceholder = [&valueRules](size_t i) {
+            const auto& rule = valueRules[i];
+            return rule.isDynamic() || (rule.isXamlValue && rule.value.empty());
+        };
+
         try {
             bool hasObjectValues = false;
             for (size_t i = 0; i < valueRules.size() && !hasObjectValues; i++) {
+                if (hasPlaceholder(i)) {
+                    continue;
+                }
+
                 hasObjectValues = isObject(
                     style.Setters().GetAt(i).template as<Setter>().Value());
             }
@@ -17477,7 +17510,7 @@ struct Styler {
             for (size_t i = 0; i < valueRules.size(); i++) {
                 const auto setter =
                     style.Setters().GetAt(i).template as<Setter>();
-                const auto value = setter.Value();
+                const auto value = hasPlaceholder(i) ? nullptr : setter.Value();
                 const auto& visualState = valueRules[i].visualState;
                 auto& setters = result[setter.Property()];
                 if (isObject(value) && styleAgain.Setters()
@@ -17774,27 +17807,8 @@ struct Styler {
     static VisualStateGroup GetVisualStateGroup(
         FrameworkElement element,
         std::wstring_view visualStateGroupName) {
-        // The TaskListButtonPanel child element of the search box (with "Icon
-        // and label" configuration) returns a list of size 1, but accessing the
-        // first item leads to a null dereference crash. Skip this element.
-        if (winrt::get_class_name(element) == L"Taskbar.TaskListButtonPanel") {
-            auto parent = Media::VisualTreeHelper::GetParent(element)
-                              .template try_as<FrameworkElement>();
-            if (parent && winrt::get_class_name(parent) ==
-                              L"Taskbar.SearchBoxLaunchListButton") {
-                return nullptr;
-            }
-        }
-
-        // Same as above for an updated element layout (around Jun 2025).
-        if (winrt::get_class_name(element) ==
-            L"SearchUx.SearchUI.SearchButtonRootGrid") {
-            auto parent = Media::VisualTreeHelper::GetParent(element)
-                              .template try_as<FrameworkElement>();
-            if (parent && winrt::get_class_name(parent) ==
-                              L"SearchUx.SearchUI.SearchPillButton") {
-                return nullptr;
-            }
+        if (VisualStateGroupsCrash(element)) {
+            return nullptr;
         }
 
         auto list = VisualStateManager::GetVisualStateGroups(element);
@@ -20420,6 +20434,10 @@ struct Styler {
         std::vector<typename Media::Animation::Storyboard> storyboards;
         auto addCurrentStoryboards = [&](FrameworkElement const& owner,
                                          bool animatingTargetsOnly) {
+            if (VisualStateGroupsCrash(owner)) {
+                return;
+            }
+
             for (const auto& group :
                  VisualStateManager::GetVisualStateGroups(owner)) {
                 auto currentState = group.CurrentState();
@@ -20511,7 +20529,7 @@ struct Styler {
         Controls::Control const& control,
         std::unordered_set<std::wstring> const& names) {
         auto root = VisualStatesRoot(control);
-        if (!root) {
+        if (!root || VisualStateGroupsCrash(root)) {
             return;
         }
 
