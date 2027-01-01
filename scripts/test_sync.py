@@ -32,7 +32,7 @@ class ModSyncTest(unittest.TestCase):
             'Architecture=x86-64\nSettingsChangeTime=1\n[Settings]\nDisabled=0\nvalue=42\n',
             encoding='utf-16')
         self.original = self.config.read_bytes()
-        (self.storage / 'sample.ini').write_text('[LocalStorage]\npickCount=3\n', encoding='utf-16')
+        (self.storage / 'sample.ini').write_text('[LocalStorage]\npickCount=3\n', encoding='utf-16', newline='\r\n')
         self.source = ('// ==WindhawkMod==\n// @id sample\n// @version 1.0\n'
                        '// @github https://github.com/m417z\n// @architecture x86-64\n'
                        '// @include explorer.exe\n// ==/WindhawkMod==\n')
