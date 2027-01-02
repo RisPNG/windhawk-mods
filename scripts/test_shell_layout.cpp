@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -38,9 +39,90 @@ namespace fs = std::filesystem;
 
 enum Result { Passed, Failed, Inconclusive };
 
+struct TrayButton {
+    RECT bounds;
+    std::wstring name;
+};
+
 #if __has_include("local@system-tray-icon-order.wh.cpp")
+void IdentifyUnnamedTrayButtons(std::vector<TrayButton>& buttons) {
+    HKEY settings;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\NotifyIconSettings",
+                      0, KEY_READ, &settings) != ERROR_SUCCESS) {
+        return;
+    }
+    std::unordered_multimap<std::wstring, UINT> ids;
+    for (DWORD index = 0;; ++index) {
+        wchar_t key[64];
+        DWORD length = ARRAYSIZE(key);
+        if (RegEnumKeyExW(settings, index, key, &length, nullptr, nullptr,
+                          nullptr, nullptr) != ERROR_SUCCESS) {
+            break;
+        }
+        DWORD promoted, uid;
+        DWORD size = sizeof(DWORD);
+        if (RegGetValueW(settings, key, L"IsPromoted", RRF_RT_REG_DWORD,
+                         nullptr, &promoted, &size) != ERROR_SUCCESS ||
+            !promoted ||
+            RegGetValueW(settings, key, L"UID", RRF_RT_REG_DWORD, nullptr, &uid,
+                         &size) != ERROR_SUCCESS) {
+            continue;
+        }
+        wchar_t path[1024];
+        size = sizeof(path);
+        if (RegGetValueW(settings, key, L"ExecutablePath", RRF_RT_REG_SZ,
+                         nullptr, path, &size) == ERROR_SUCCESS) {
+            ids.emplace(Normalize(fs::path(path).filename().wstring()), uid);
+        }
+    }
+    RegCloseKey(settings);
+
+    HANDLE processes = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (processes == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    std::unordered_multimap<DWORD, HWND> windows;
+    auto collect = [](HWND window, LPARAM data) -> BOOL {
+        DWORD pid;
+        if (GetWindowThreadProcessId(window, &pid)) {
+            reinterpret_cast<decltype(windows)*>(data)->emplace(pid, window);
+        }
+        return TRUE;
+    };
+    auto data = reinterpret_cast<LPARAM>(&windows);
+    EnumWindows(collect, data);
+    HWND window = nullptr;
+    while ((window = FindWindowExW(HWND_MESSAGE, window, nullptr, nullptr))) {
+        collect(window, data);
+    }
+
+    PROCESSENTRY32W process{sizeof(process)};
+    for (BOOL ok = Process32FirstW(processes, &process); ok;
+         ok = Process32NextW(processes, &process)) {
+        auto [id, end] = ids.equal_range(Normalize(process.szExeFile));
+        for (; id != end; ++id) {
+            auto [owner, last] = windows.equal_range(process.th32ProcessID);
+            for (; owner != last; ++owner) {
+                NOTIFYICONIDENTIFIER icon{sizeof(icon), owner->second,
+                                          id->second};
+                RECT rect{};
+                if (FAILED(Shell_NotifyIconGetRect(&icon, &rect))) {
+                    continue;
+                }
+                for (auto& [bounds, name] : buttons) {
+                    if (name.empty() && EqualRect(&rect, &bounds)) {
+                        name = fs::path(process.szExeFile).stem().wstring();
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    CloseHandle(processes);
+}
+
 Result CheckTrayOrder(const wchar_t* ini,
-                      std::vector<std::pair<long, std::wstring>>& buttons,
+                      std::vector<TrayButton>& buttons,
                       bool rtl) {
     Settings rules{.order = {L"chat?", L"chat*", L"cal*", L"files", L"backup"},
                    .folderPatterns = {L"*sync*", L"photos *"},
@@ -70,20 +152,25 @@ Result CheckTrayOrder(const wchar_t* ini,
             visible.insert(visible.begin() + move.index, move.icon);
         }
     }
-    if (visible != std::vector<size_t>{7, 8, 6, 1, 11, 0, 3}) {
-        puts("Wrong tray order after restoring icons and applying folder rules");
+    if (visible != std::vector<size_t>{0, 3, 11, 1, 6, 7, 8}) {
+        puts("Wrong tray order after applying the saved rows and folder rules");
         return Failed;
     }
 
     trayIni = ini;
     auto settings = LoadSettings(fs::path(ini).parent_path().parent_path());
+    if (std::ranges::any_of(
+            buttons, [](const auto& button) { return button.name.empty(); })) {
+        IdentifyUnnamedTrayButtons(buttons);
+    }
     std::ranges::sort(buttons, [rtl](const auto& a, const auto& b) {
-        return rtl ? a.first > b.first : a.first < b.first;
+        return rtl ? a.bounds.left < b.bounds.left
+                   : a.bounds.left > b.bounds.left;
     });
     std::vector<size_t> positions;
     std::vector<bool> seen(settings.order.size());
     for (const auto& button : buttons) {
-        auto label = Normalize(button.second);
+        auto label = Normalize(button.name);
         auto row = std::ranges::find_if(
             settings.order,
             [&](const auto& pattern) { return MatchesName(pattern, label); });
@@ -101,7 +188,7 @@ Result CheckTrayOrder(const wchar_t* ini,
     }
     auto misplaced = std::ranges::is_sorted_until(positions);
     if (misplaced != positions.end()) {
-        printf("Tray button %td belongs before the previous button\n",
+        printf("Tray button %td should be closer to the system buttons\n",
                misplaced - positions.begin() + 1);
         return Failed;
     }
@@ -297,7 +384,7 @@ Result CheckShellLayout(IUIAutomation* uia,
     RECT button{}, desktop{}, search{}, allApps{}, pinned{};
     bool combined = false;
     int folderTiles = 0;
-    std::vector<std::pair<long, std::wstring>> trayButtons;
+    std::vector<TrayButton> trayButtons;
     for (int i = 0; i < count; ++i) {
         ComPtr<IUIAutomationElement> item;
         if (FAILED(elements->GetElement(i, &item)) || !item) {
@@ -316,7 +403,7 @@ Result CheckShellLayout(IUIAutomation* uia,
             if (trayOrder && name == L"NotifyItemIcon") {
                 BSTR label = nullptr;
                 item->get_CachedName(&label);
-                trayButtons.emplace_back(rect.left, label ? label : L"");
+                trayButtons.push_back({rect, label ? label : L""});
                 SysFreeString(label);
             } else if (overflow && className &&
                        wcscmp(className, L"Button") == 0) {
