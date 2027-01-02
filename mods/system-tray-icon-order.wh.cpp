@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              system-tray-icon-order
 // @name            System Tray Icon Order
-// @description     Keep selected app icons on the Windows 11 taskbar in the order you choose
-// @version         0.1.0
+// @description     Keep selected app icons in order from the right of the Windows 11 system tray
+// @version         0.2.0
 // @author          Ris Peng
 // @github          https://github.com/RisPNG
 // @include         explorer.exe
@@ -14,9 +14,13 @@
 /*
 # System Tray Icon Order
 
-Under **Icon order**, enter one app name or tooltip per row and save your settings. Put Claude in the first row and ChatGPT in the second to keep them together at the start of the tray. If you want other icons before them, add those first.
+Under **Icon order**, enter one app name or tooltip per row, starting on the right. The first row goes next to the system buttons. Each subsequent row goes to the left of the previous one. To put Claude immediately to the left of ChatGPT, enter ChatGPT first and Claude second.
 
-When an app starts or recreates its icon after an update, the mod brings it out of **Show hidden icons** and puts it back in its place. An app that's closed leaves no gap. Other visible app icons follow in their existing order. Other hidden icons stay hidden. Windows still controls the clock and system buttons.
+Save your settings to apply the order. Other visible app icons stay to the left in their existing order, so new icons can appear there without moving your chosen icons. Other hidden icons stay hidden. Windows still controls the clock and system buttons.
+
+If you're upgrading from 0.1.0, reverse your rows to keep the same order within the group.
+
+When a listed app starts or recreates its icon after an update, the mod brings it out of **Show hidden icons** and puts it back in its place. An app that's closed leaves no gap.
 
 Names match the whole app name or tooltip, ignoring case and extra spaces. Use `*` for any number of characters and `?` for one. For example, `Discord*` also matches a tooltip that starts with Discord and includes a status. The first matching row wins. Icons in the same row keep their relative order. The mod skips a blank row and stops at 2 consecutive blank rows.
 
@@ -33,7 +37,7 @@ To check the names Windows uses, set **Debug logging** to **Mod logs** under **A
 - icons: [""]
   $name: Icon order
   $description: >-
-    Enter one app name or tooltip per row, starting with the first icon on the taskbar. Use * and ? as wildcards. Icons assigned to System Tray Folders stay in their folders.
+    Start with the rightmost app icon and work left, one app name or tooltip per row. Other visible icons stay to the left. Use * and ? as wildcards. System Tray Folders takes priority.
 */
 // ==/WindhawkModSettings==
 
@@ -47,6 +51,7 @@ To check the names Windows uses, set **Debug logging** to **Mod logs** under **A
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -160,7 +165,7 @@ std::vector<Move> PlanMoves(const Settings& settings,
                             const std::vector<Icon>& icons,
                             size_t taskbarCount) {
     std::vector<Move> moves;
-    std::vector<size_t> visible;
+    std::vector<size_t> remaining;
     std::vector<std::vector<size_t>> rows(settings.order.size());
     UINT overflowCount = static_cast<UINT>(icons.size() - taskbarCount);
 
@@ -188,19 +193,21 @@ std::vector<Move> PlanMoves(const Settings& settings,
             rows[row - settings.order.begin()].push_back(i);
         }
         if (i < taskbarCount) {
-            visible.push_back(i);
+            remaining.push_back(i);
         }
     }
 
-    UINT position = 0;
     for (const auto& row : rows) {
-        for (size_t i : row) {
-            if (position == visible.size() || visible[position] != i) {
-                moves.push_back({i, Location::Taskbar, position});
-                std::erase(visible, i);
-                visible.insert(visible.begin() + position, i);
+        for (size_t i : std::views::reverse(row)) {
+            if (i < taskbarCount) {
+                if (remaining.back() == i) {
+                    remaining.pop_back();
+                    continue;
+                }
+                std::erase(remaining, i);
             }
-            ++position;
+            moves.push_back(
+                {i, Location::Taskbar, static_cast<UINT>(remaining.size())});
         }
     }
     return moves;
