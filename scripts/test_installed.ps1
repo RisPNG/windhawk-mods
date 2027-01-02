@@ -111,8 +111,8 @@ $probes = @{
     )
     test_shell_layout = @(
         'file-explorer-remove-suffixes', 'start-menu-all-apps', 'start-menu-open-location',
-        'system-tray-folders', 'taskbar-start-button-position', 'taskbar-tray-system-icon-tweaks',
-        'windows-11-taskbar-styler'
+        'system-tray-folders', 'system-tray-icon-order', 'taskbar-start-button-position',
+        'taskbar-tray-system-icon-tweaks', 'windows-11-taskbar-styler'
     )
     test_taskbar_clicks = @('pinned-items-double-click', 'taskbar-button-click')
     test_utility_mods = @(

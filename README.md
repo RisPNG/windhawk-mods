@@ -13,6 +13,7 @@ This is my fork of [Windhawk Mods](https://github.com/ramensoftware/windhawk-mod
 | Open File Explorer windows as tabs | [Explorer Tab Utility](mods/explorer-tab-utility.wh.cpp) |
 | Force a program to close with Ctrl+Alt+F4 | [SuperF4](mods/superf4.wh.cpp) |
 | Group hidden tray icons into folders on Windows 11 | [System Tray Folders](mods/system-tray-folders.wh.cpp) |
+| Keep selected tray icons visible and in order on Windows 11 | [System Tray Icon Order](mods/system-tray-icon-order.wh.cpp) |
 
 You can [browse the other mods](mods/). Open a `.wh.cpp` file and look for `WindhawkModReadme` near the top to see how the mod works. Check the author and version before you use it. The copy here can differ from the one in the Windhawk catalogue.
 

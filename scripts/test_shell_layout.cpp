@@ -9,11 +9,104 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
+
+#if __has_include("local@system-tray-icon-order.wh.cpp")
+#define WH_MOD
+#define WH_EDITING
+#include <windhawk_api.h>
+
+const wchar_t* trayIni;
+
+PCWSTR ReadTraySetting(PCWSTR format, int index) {
+    wchar_t key[64];
+    swprintf_s(key, format, index);
+    static wchar_t value[1024];
+    GetPrivateProfileStringW(L"Settings", key, L"", value, ARRAYSIZE(value),
+                             trayIni);
+    return value;
+}
+
+#define Wh_GetStringSetting ReadTraySetting
+#include "local@system-tray-icon-order.wh.cpp"
+#undef Wh_GetStringSetting
+#endif
 
 using Microsoft::WRL::ComPtr;
 namespace fs = std::filesystem;
 
 enum Result { Passed, Failed, Inconclusive };
+
+#if __has_include("local@system-tray-icon-order.wh.cpp")
+Result CheckTrayOrder(const wchar_t* ini,
+                      std::vector<std::pair<long, std::wstring>>& buttons,
+                      bool rtl) {
+    Settings rules{.order = {L"chat?", L"chat*", L"cal*", L"files", L"backup"},
+                   .folderPatterns = {L"*sync*", L"photos *"},
+                   .picks = {L"backup"}};
+    std::vector<Icon> icons{
+        {nullptr, L"music"},
+        {nullptr, L"calendar"},
+        {nullptr, L"files", L"syncing"},
+        {nullptr, L"notes"},
+        {nullptr, L"backup"},
+        {nullptr, L"other"},
+        {nullptr, L"", L"chat status"},
+        {nullptr, L"chat1"},
+        {nullptr, L"chat2"},
+        {nullptr, L"chat3", L"syncing"},
+        {nullptr, L"calendar", L"ready", L"photos ready"},
+    };
+    std::vector<size_t> visible{0, 1, 2, 3, 4};
+    for (const auto& move : PlanMoves(rules, icons, visible.size())) {
+        std::erase(visible, move.icon);
+        if (move.location == Location::Taskbar) {
+            if (move.index > visible.size()) {
+                puts("Invalid position for a returning tray icon");
+                return Failed;
+            }
+            visible.insert(visible.begin() + move.index, move.icon);
+        }
+    }
+    if (visible != std::vector<size_t>{7, 8, 6, 1, 0, 3}) {
+        puts("Wrong tray order after restoring icons and applying folder rules");
+        return Failed;
+    }
+
+    trayIni = ini;
+    auto settings = LoadSettings(fs::path(ini).parent_path().parent_path());
+    std::ranges::sort(buttons, [rtl](const auto& a, const auto& b) {
+        return rtl ? a.first > b.first : a.first < b.first;
+    });
+    std::vector<size_t> positions;
+    std::vector<bool> seen(settings.order.size());
+    for (const auto& button : buttons) {
+        auto label = Normalize(button.second);
+        auto row = std::ranges::find_if(
+            settings.order,
+            [&](const auto& pattern) { return MatchesName(pattern, label); });
+        size_t rank = row - settings.order.begin();
+        if (row != settings.order.end()) {
+            seen[rank] = true;
+        }
+        positions.push_back(rank);
+    }
+    size_t matched = std::ranges::count(seen, true);
+    printf("Identified %zu of %zu configured rows among %zu tray buttons\n",
+           matched, settings.order.size(), buttons.size());
+    if (seen.empty() || matched != seen.size()) {
+        return Inconclusive;
+    }
+    auto misplaced = std::ranges::is_sorted_until(positions);
+    if (misplaced != positions.end()) {
+        printf("Tray button %td belongs before the previous button\n",
+               misplaced - positions.begin() + 1);
+        return Failed;
+    }
+    return Passed;
+}
+#endif
 
 Result CheckShellLayout(IUIAutomation* uia,
                         std::wstring_view id,
@@ -23,6 +116,7 @@ Result CheckShellLayout(IUIAutomation* uia,
         id == L"start-menu-all-apps" || id == L"start-menu-open-location";
     const bool explorer = id == L"file-explorer-remove-suffixes";
     const bool overflow = id == L"system-tray-folders";
+    const bool trayOrder = id == L"system-tray-icon-order";
     HWND window = FindWindowW(L"Shell_TrayWnd", nullptr);
     if (explorer || overflow) {
         auto cls = explorer ? L"CabinetWClass"
@@ -110,14 +204,17 @@ Result CheckShellLayout(IUIAutomation* uia,
         FAILED(uia->CreateCacheRequest(&cache))) {
         return Inconclusive;
     }
+    if ((explorer || overflow || trayOrder) &&
+        FAILED(cache->AddProperty(UIA_NamePropertyId))) {
+        return Inconclusive;
+    }
     if (explorer || overflow) {
         VARIANT type{};
         type.vt = VT_I4;
         type.lVal =
             explorer ? UIA_TabItemControlTypeId : UIA_ButtonControlTypeId;
         if (FAILED(uia->CreatePropertyCondition(UIA_ControlTypePropertyId, type,
-                                                &condition)) ||
-            FAILED(cache->AddProperty(UIA_NamePropertyId))) {
+                                                &condition))) {
             return Inconclusive;
         }
         if (explorer) {
@@ -199,6 +296,7 @@ Result CheckShellLayout(IUIAutomation* uia,
     RECT button{}, desktop{}, search{}, allApps{}, pinned{};
     bool combined = false;
     int folderTiles = 0;
+    std::vector<std::pair<long, std::wstring>> trayButtons;
     for (int i = 0; i < count; ++i) {
         ComPtr<IUIAutomationElement> item;
         if (FAILED(elements->GetElement(i, &item)) || !item) {
@@ -214,7 +312,13 @@ Result CheckShellLayout(IUIAutomation* uia,
         if (SUCCEEDED(item->get_CachedIsOffscreen(&offscreen)) && !offscreen &&
             SUCCEEDED(item->get_CachedBoundingRectangle(&rect)) &&
             !IsRectEmpty(&rect)) {
-            if (overflow && className && wcscmp(className, L"Button") == 0) {
+            if (trayOrder && name == L"NotifyItemIcon") {
+                BSTR label = nullptr;
+                item->get_CachedName(&label);
+                trayButtons.emplace_back(rect.left, label ? label : L"");
+                SysFreeString(label);
+            } else if (overflow && className &&
+                       wcscmp(className, L"Button") == 0) {
                 BSTR label = nullptr;
                 item->get_CachedName(&label);
                 bool matched = false;
@@ -246,6 +350,13 @@ Result CheckShellLayout(IUIAutomation* uia,
         SysFreeString(automationId);
     }
 
+#if __has_include("local@system-tray-icon-order.wh.cpp")
+    if (trayOrder) {
+        return CheckTrayOrder(
+            ini, trayButtons,
+            GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_LAYOUTRTL);
+    }
+#endif
     if (overflow) {
         printf("Visible configured folder tiles %d\n", folderTiles);
         return folderTiles ? Passed : Inconclusive;
