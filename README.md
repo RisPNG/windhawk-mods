@@ -11,9 +11,12 @@ This is my fork of [Windhawk Mods](https://github.com/ramensoftware/windhawk-mod
 | See when Caps Lock, Num Lock or Scroll Lock changes | [CapsLock Indicator](mods/capslock-indicator.wh.cpp) |
 | Show connected drives on the desktop | [Desktop Media](mods/desktop-media.wh.cpp) |
 | Open File Explorer windows as tabs | [Explorer Tab Utility](mods/explorer-tab-utility.wh.cpp) |
+| Force a program to close with Ctrl+Alt+F4 | [SuperF4](mods/superf4.wh.cpp) |
 | Group hidden tray icons into folders on Windows 11 | [System Tray Folders](mods/system-tray-folders.wh.cpp) |
 
 You can [browse the other mods](mods/). Open a `.wh.cpp` file and look for `WindhawkModReadme` near the top to see how the mod works. Check the author and version before you use it. The copy here can differ from the one in the Windhawk catalogue.
+
+## Maintenance
 
 > [!IMPORTANT]  
 > This project is entirely "vibe-coded". as it was made only for my own convenience to make my own Windows bearable to use. However, I have agents running on a daily schedule to keep everything I use updated and working on my machine, so maintenance is guaranteed.
