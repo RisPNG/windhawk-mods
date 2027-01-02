@@ -57,6 +57,7 @@ Result CheckTrayOrder(const wchar_t* ini,
         {nullptr, L"chat2"},
         {nullptr, L"chat3", L"syncing"},
         {nullptr, L"calendar", L"ready", L"photos ready"},
+        {nullptr, L"files", L"*upload sync"},
     };
     std::vector<size_t> visible{0, 1, 2, 3, 4};
     for (const auto& move : PlanMoves(rules, icons, visible.size())) {
@@ -69,7 +70,7 @@ Result CheckTrayOrder(const wchar_t* ini,
             visible.insert(visible.begin() + move.index, move.icon);
         }
     }
-    if (visible != std::vector<size_t>{7, 8, 6, 1, 0, 3}) {
+    if (visible != std::vector<size_t>{7, 8, 6, 1, 11, 0, 3}) {
         puts("Wrong tray order after restoring icons and applying folder rules");
         return Failed;
     }
