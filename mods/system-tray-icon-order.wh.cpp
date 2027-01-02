@@ -137,14 +137,14 @@ bool MatchesName(std::wstring_view pattern, std::wstring_view name) {
     std::wstring_view afterStar;
     std::wstring_view remaining;
     while (!name.empty()) {
-        if (pattern.starts_with(L'*')) {
+        // System Tray Folders checks for an exact character first. If the name itself contains an asterisk, reversing these checks can hide an icon its folder won't accept.
+        if (pattern.starts_with(L'?') || pattern.starts_with(name.front())) {
+            pattern.remove_prefix(1);
+            name.remove_prefix(1);
+        } else if (pattern.starts_with(L'*')) {
             pattern.remove_prefix(1);
             afterStar = pattern;
             remaining = name;
-        } else if (pattern.starts_with(L'?') ||
-                   pattern.starts_with(name.front())) {
-            pattern.remove_prefix(1);
-            name.remove_prefix(1);
         } else if (!remaining.empty()) {
             remaining.remove_prefix(1);
             pattern = afterStar;
